@@ -130,7 +130,7 @@ function obstaclesForChapter(){const ch=state.chapter;if(ch===1)return[{x:0,y:0,
 function canMoveTo(nx,ny,p){const b=bounds(p);if(nx<b.minX||nx>b.maxX||ny<b.minY||ny>b.maxY)return false;for(const o of obstaclesForChapter()){if(nx>o.x-22&&nx<o.x+o.w+22&&ny>o.y-18&&ny<o.y+o.h+18)return false}return true}
 function movePlayer(p,dx,dy,dt){if(p.sleep||state.mode!=='play')return;let speed=210,mag=Math.hypot(dx,dy)||1;dx=dx/mag*speed*dt;dy=dy/mag*speed*dt;let nx=p.x+dx,ny=p.y+dy;if(canMoveTo(nx,p.y,p))p.x=nx;if(canMoveTo(p.x,ny,p))p.y=ny;if(Math.abs(dx)+Math.abs(dy)>.05){p.walk+=dt*10;if(Math.abs(dx)>Math.abs(dy))p.dir=dx<0?'left':'right';else p.dir=dy<0?'up':'down'}}
 function interact(p){if(state.mode==='app'){return}if(state.mode!=='play')return;
- if(state.chapter===0){const bed=p.id==='j'?{x:465,y:260}:{x:1100,y:260};if(dist(p,bed)<125){p.sleep=true;setToast(p.name+' лёг(ла) спать');if(players.every(q=>q.sleep)){state.mode='app';setToast('На телефонах открывается Дайвинчик')}}else setToast('Подойди ближе к кровати');return;}
+ if(state.chapter===0){const bed=p.id==='j'?{x:490,y:315}:{x:770,y:285};if(dist(p,bed)<125){p.sleep=true;setToast(p.name+' лёг(ла) спать');if(players.every(q=>q.sleep)){state.mode='app';setToast('На телефонах открывается Дайвинчик')}}else setToast('Подойди ближе к кровати');return;}
  const stages=stageData[state.chapter]||[];const wanted=stages[state.stage];if(!wanted){completeChapter();return}const target={x:wanted.x,y:wanted.y};if(dist(p,target)<105){finishStage(wanted)}else{setToast('Подойди ближе: '+wanted.label)}}
 function appAction(key){const ph=state.phone;if(key==='s'&&!ph.jGold){ph.jSkips++;if(ph.jSkips>=3){ph.jGold=true;setToast('Появилась золотая анкета Кати.');}else setToast('Женя листает анкеты дальше…');return}
  if(key==='w'){if(ph.jGold&&!ph.jLiked){ph.jLiked=true;setToast('Женя поставил Кате лайк ♥');checkMutual();}else if(!ph.jGold)setToast('Пока листаем анкеты клавишей S');return}
@@ -196,7 +196,102 @@ function drawApartment(x,y,w,h,variant=0){const wall=variant?'#594b50':'#514449'
  const tm=performance.now()/1000;rect(x+w/2-28,y+170,78,50,'#2b252b');rect(x+w/2-23,y+175,68,38,'#4e5960');rect(x+w/2-20,y+178,62,31,tm%1>.5?'#6d7775':'#626e70');rect(x+w/2-18+Math.sin(tm*2)*8,y+183,18,4,'#d2b88b');rect(x+w/2-13,y+223,46,5,'#34272a');rect(x+255,y+275,10,37,'#493538');rect(x+243,y+266,34,13,'#d6a76f');let glow=ctx.createRadialGradient(x+260,y+275,2,x+260,y+275,100);glow.addColorStop(0,'#ffd38b1c');glow.addColorStop(1,'#ffd38b00');ctx.fillStyle=glow;ctx.fillRect(x+160,y+175,200,200);
  // Front door at the lower edge of each apartment.
  rect(x+w/2-44,y+h-28,88,28,'#33252a');rect(x+w/2-38,y+h-26,76,26,'#80583f');rect(x+w/2-30,y+h-22,60,19,'#9b7152');rect(x+w/2+24,y+h-15,4,4,'#e1bd7b');}
-function drawApartments(){rect(0,0,W,H,'#15131a');drawApartment(0,0,640,720,0);drawApartment(640,0,640,720,1);rect(634,0,12,H,'#1d171e');line(640,0,640,H,'#a18a78',2);rect(25,20,590,38,'#17131acb');rect(665,20,590,38,'#17131acb');txt('КВАРТИРА ЖЕНИ',45,47,17,'#e9c9a7');txt('КВАРТИРА КАТИ',685,47,17,'#e9c9a7');rect(0,0,W,H,'#08070b14');}
+function drawWardrobe(x,y,w,h,light=false){
+ const wood=light?'#f0e9df':'#493d46',inside=light?'#b8a99d':'#2e2a35';
+ rect(x+5,y+7,w,h,'#17131a55');rect(x,y,w,h,wood);rect(x+7,y+7,w-14,h-14,inside);
+ const mid=x+w/2;
+ line(mid,y+8,mid,y+h-8,light?'#d1c6bb':'#77636b',3);
+ rect(x+13,y+15,w-26,5,light?'#d7cabe':'#76616a');
+ for(let i=0;i<4;i++){const cx=x+20+i* Math.max(15,(w-45)/4);rect(cx,y+31,8,Math.max(28,h*.28),['#a66f75','#74849a','#b79a71','#657b70'][i]);}
+ rect(x+13,y+h-40,w-26,23,light?'#e4dbd1':'#39343e');
+ rect(x+Math.floor(w*.43),y+h*.52,5,13,light?'#a18d7b':'#c3a17d');
+}
+function drawBedside(x,y,light=false){
+ rect(x+4,y+5,64,58,'#100d1255');rect(x,y,64,54,light?'#b58b69':'#4b3940');
+ rect(x+5,y+5,54,42,light?'#d5b18a':'#76574f');rect(x+11,y+10,42,25,light?'#eee0ca':'#9b7a69');
+ rect(x+44,y+19,5,5,'#e9c27f');
+}
+function drawJenyaApartment(){
+ // Женина квартира: тёмно-синие стены, тёмный деревянный пол и большая кровать справа.
+ rect(0,0,640,720,'#171c2a');
+ rect(10,10,620,165,'#29364b');
+ rect(18,18,604,145,'#34445a');
+ tileFloor(10,175,620,535,'#60483f',22,46);
+ for(let y=175;y<710;y+=92)line(12,y,628,y,'#2d252c55',2);
+ for(let y=198;y<690;y+=92)for(let x=28;x<625;x+=92)line(x,y,x,y+72,'#e1c4a011',1);
+ // Window and cool evening glow.
+ drawWindow(48,43,188,94,'#26384d');
+ rect(48,139,188,8,'#5d4b4a');rect(61,148,160,5,'#9b7660');
+ // Large bed dominates the right-hand side, almost reaching the top.
+ rect(367,57,246,584,'#15141c55');
+ drawBed(382,55,218,566,'#6d596e');
+ drawBedside(315,83,false);
+ rect(324,91,45,36,'#292632');rect(330,97,32,23,'#d7b780');
+ // Wardrobe and clothes on the lower-left side; the gap to the bed is the narrow passage.
+ drawWardrobe(54,408,205,206,false);
+ rect(66,620,184,9,'#3b3038');
+ // Small work surface, chair and personal objects near the upper-left wall.
+ rect(49,215,220,15,'#4e3b39');rect(56,230,206,75,'#76584a');
+ rect(69,240,92,54,'#2b2c37');rect(75,246,80,42,'#74818a');
+ rect(181,244,60,45,'#a17a5b');rect(192,251,37,29,'#d3b18a');
+ rect(115,306,105,14,'#48353a');rect(128,320,18,67,'#3e3035');rect(194,320,18,67,'#3e3035');
+ // Rug and a few personal details.
+ rect(276,365,86,170,'#8e6e65');rect(284,373,70,154,'#b18c79');
+ for(let i=0;i<5;i++)line(291+i*13,381,291+i*13,519,'#ead2b31c',2);
+ drawPlant(287,193);
+ rect(28,352,14,52,'#87694f');rect(23,343,24,12,'#d5b27d');
+ // Entry door at the bottom, aligned to the approach from the starting position.
+ rect(270,684,100,26,'#2b222b');rect(277,687,86,23,'#78533f');rect(348,695,5,5,'#e8c27d');
+}
+function drawKatyaApartment(){
+ // Катина квартира: молочные стены, светло-коричневый пол, светлый уютный интерьер.
+ rect(640,0,640,720,'#e7ded1');
+ rect(650,10,620,165,'#eee7dc');
+ tileFloor(650,175,620,535,'#ad805e',44,46);
+ for(let y=175;y<710;y+=92)line(652,y,1268,y,'#654b3d33',2);
+ for(let y=198;y<690;y+=92)for(let x=670;x<1265;x+=92)line(x,y,x,y+72,'#f5e4d222',1);
+ // Window above the sleeping area.
+ drawWindow(676,39,169,94,'#738694');
+ rect(676,135,169,8,'#9b755d');
+ // Bed upper-left, as in the original room description.
+ drawBed(675,177,190,224,'#9c7587');
+ drawBedside(868,190,true);
+ rect(874,196,42,32,'#d2b18c');rect(881,202,26,19,'#fff0d9');
+ // White wardrobe with visible clothes in the lower-left corner.
+ drawWardrobe(670,462,172,196,true);
+ rect(683,666,145,8,'#c8b9aa');
+ // Computer desk upper-right: monitor, keyboard, chair and desk lamp.
+ rect(1015,66,218,101,'#75533f');rect(1023,73,202,83,'#ba8b65');
+ rect(1064,82,111,62,'#312a30');rect(1071,89,97,46,'#71818a');
+ rect(1082,97,73,28,'#9aa9a6');rect(1106,145,28,8,'#453538');
+ rect(1081,158,76,7,'#4e3934');rect(1090,165,10,37,'#58433a');rect(1140,165,10,37,'#58433a');
+ rect(1183,89,28,42,'#e3cfb4');rect(1192,95,10,22,'#f1d39d');
+ // Mini-kitchen runs along the lower and right-hand wall, reaching up toward the desk.
+ rect(944,560,308,116,'#6e5143');rect(952,568,292,96,'#bc9878');
+ rect(1000,582,90,64,'#dfd0bd');rect(1008,590,74,48,'#a7a4a0');
+ rect(1101,582,125,64,'#81634f');rect(1107,588,112,52,'#d6b79a');
+ rect(1202,210,48,350,'#725442');rect(1208,218,34,334,'#c49d7d');
+ // Kitchen cabinets, sink, hob and small everyday details.
+ rect(1165,232,36,64,'#e8ded1');rect(1170,238,26,52,'#b8c2c1');
+ rect(1137,352,84,7,'#e5d8c8');rect(1144,361,70,44,'#735447');
+ rect(1115,618,43,30,'#f0e5d8');rect(1124,625,25,16,'#9bafad');
+ // A small rug and plant soften the center of the room.
+ rect(876,350,196,132,'#b88979');rect(885,359,178,114,'#d2a99a');
+ for(let i=0;i<6;i++)line(894+i*29,369,894+i*29,463,'#fff0dc26',2);
+ drawPlant(899,252);
+ // Entry door near the bottom-left side of the kitchen zone.
+ rect(875,684,100,26,'#8d6249');rect(883,687,84,23,'#bd8c68');rect(946,695,5,5,'#f2d6a5');
+}
+function drawApartments(){
+ rect(0,0,W,H,'#15131a');
+ drawJenyaApartment();
+ drawKatyaApartment();
+ rect(634,0,12,H,'#1d171e');line(640,0,640,H,'#a18a78',2);
+ rect(25,20,590,38,'#17131acb');rect(665,20,590,38,'#17131acb');
+ txt('КВАРТИРА ЖЕНИ',45,47,17,'#e9c9a7');
+ txt('КВАРТИРА КАТИ',685,47,17,'#6e5146');
+ rect(0,0,W,H,'#08070b14');
+}
 function drawStreet(){rect(0,0,W,H,'#39363b');tileFloor(0,0,W,720,'#49464a',12,64);rect(0,0,W,242,'#4d4143');for(let i=0;i<5;i++){const bx=25+i*250;rect(bx,48,210,195,'#584449');rect(bx+11,61,188,171,'#7a5b51');rect(bx+21,77,166,95,'#323d49');rect(bx+27,83,154,83,'#4a6170');for(let j=0;j<3;j++){rect(bx+25+j*54,179,42,46,'#3b292c');rect(bx+29+j*54,183,34,38,'#c89e70')}rect(bx+10,230,190,11,'#3c2c2e');}
 rect(0,245,W,55,'#8b7770');line(0,300,W,300,'#b4a096',3);rect(0,310,W,410,'#454449');for(let y=330;y<710;y+=72){for(let x=0;x<W;x+=116){rect(x+5,y+5,95,2,'#ffffff0d')}}
 // crosswalk and street furniture
