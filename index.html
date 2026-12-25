@@ -134,7 +134,7 @@ function obstaclesForChapter(p){
    return [
     {x:382,y:55,w:218,h:396},       // bed
     {x:450,y:475,w:170,h:180},      // rotated wardrobe against the right wall
-    {x:48,y:526,w:210,h:144},       // bottom-wall computer desk and chair
+    {x:48,y:551,w:210,h:144},       // bottom-wall computer desk and chair
     {x:48,y:43,w:188,h:104}         // window sill / wall area
    ];
   }
@@ -264,21 +264,21 @@ function drawJenyaApartment(){
  ctx.save();ctx.translate(535,565);ctx.rotate(Math.PI/2);drawWardrobe(-90,-85,180,170,false);ctx.restore();
  // Computer workstation moved down to the bottom wall, leaving the doorway clear.
  const deskPulse=.5+.5*Math.sin(performance.now()/520);
- const deskGlow=ctx.createRadialGradient(124,552,4,124,552,112);
+ const deskGlow=ctx.createRadialGradient(124,577,4,124,577,112);
  deskGlow.addColorStop(0,'#83b6ca2b');deskGlow.addColorStop(1,'#83b6ca00');
- ctx.fillStyle=deskGlow;ctx.fillRect(12,462,245,206);
+ ctx.fillStyle=deskGlow;ctx.fillRect(12,487,245,206);
  // Chair, desk frame and tabletop.
- rect(126,620,58,14,'#47343a');rect(131,632,48,34,'#5d4844');rect(139,662,9,10,'#3e3035');rect(163,662,9,10,'#3e3035');
- rect(43,561,222,15,'#4e3b39');rect(50,576,208,51,'#76584a');rect(58,582,192,36,'#8a6855');
- rect(64,625,13,45,'#3e3035');rect(237,625,13,45,'#3e3035');
+ rect(126,645,58,14,'#47343a');rect(131,657,48,34,'#5d4844');rect(139,687,9,10,'#3e3035');rect(163,687,9,10,'#3e3035');
+ rect(43,586,222,15,'#4e3b39');rect(50,601,208,51,'#76584a');rect(58,607,192,36,'#8a6855');
+ rect(64,650,13,45,'#3e3035');rect(237,650,13,45,'#3e3035');
  // Monitor with a softly breathing blue screen glow.
- rect(78,522,94,54,'#292a36');rect(84,528,82,42,'#748b98');
- rect(91,535,68,5,'#d3d9d0');rect(91,545,48,3,'#596c7a');rect(91,552,57,3,'#596c7a');
- rect(91+Math.floor(deskPulse*34),560,4,4,'#f0d7a4');
- rect(116,576,18,7,'#48353a');rect(101,583,48,5,'#46363a');
+ rect(78,547,94,54,'#292a36');rect(84,553,82,42,'#748b98');
+ rect(91,560,68,5,'#d3d9d0');rect(91,570,48,3,'#596c7a');rect(91,577,57,3,'#596c7a');
+ rect(91+Math.floor(deskPulse*34),585,4,4,'#f0d7a4');
+ rect(116,601,18,7,'#48353a');rect(101,608,48,5,'#46363a');
  // Keyboard, mouse and a small stack of notebooks.
- rect(177,585,49,10,'#302b32');for(let i=0;i<8;i++)rect(181+i*5,588,3,3,'#a9a09a');
- rect(231,583,15,12,'#d1b18a');rect(54,584,23,26,'#9b7158');rect(57,580,23,5,'#d0ad85');
+ rect(177,610,49,10,'#302b32');for(let i=0;i<8;i++)rect(181+i*5,613,3,3,'#a9a09a');
+ rect(231,608,15,12,'#d1b18a');rect(54,609,23,26,'#9b7158');rect(57,605,23,5,'#d0ad85');
  // Rug and personal details remain in the central passage.
  rect(276,365,86,170,'#8e6e65');rect(284,373,70,154,'#b18c79');
  for(let i=0;i<5;i++)line(291+i*13,381,291+i*13,519,'#ead2b31c',2);
