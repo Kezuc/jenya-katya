@@ -1,0 +1,282 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+<title>Женя ♥ Катя — наша история</title>
+<style>
+:root{color-scheme:dark;--bg:#111017;--panel:#211d27;--cream:#f3e7d4;--muted:#bcae9f;--pink:#d98e9d;--gold:#e5bd7a}
+*{box-sizing:border-box}html,body{margin:0;min-height:100%;background:radial-gradient(ellipse at 50% 0%,#29222b 0,#111017 70%);color:var(--cream);font-family:Georgia,"Times New Roman",serif}
+body{display:flex;justify-content:center;align-items:flex-start;padding:18px 14px 28px}
+.app{width:min(1500px,100%)}.header{display:flex;justify-content:space-between;align-items:center;gap:14px;margin:0 2px 12px}.brand{font-size:clamp(19px,2.4vw,30px);letter-spacing:.03em}.brand em{font-style:normal;color:var(--pink)}.subtitle{font:11px system-ui;letter-spacing:.17em;text-transform:uppercase;color:#b9a89a}
+.stage{position:relative;border:1px solid #6b594f;background:#09090e;box-shadow:0 22px 70px #000b;border-radius:4px;overflow:hidden}canvas{display:block;width:100%;height:auto;aspect-ratio:16/9;image-rendering:pixelated;touch-action:none}
+.bottom{display:flex;flex-wrap:wrap;justify-content:space-between;gap:10px;margin:11px 2px 0;color:#c9b9a8;font:12px/1.5 system-ui}.bottom b{color:#fff0d9}.tag{color:#e8c58e}.help{opacity:.82}.foot{margin:9px 2px 0;color:#80746e;font:11px system-ui}
+@media(max-width:700px){body{padding:8px 6px}.header{align-items:flex-start;flex-direction:column}.bottom{font-size:11px}}
+</style>
+</head>
+<body>
+<main class="app">
+  <header class="header"><div class="brand">Женя <em>♥</em> Катя — наша история</div><div class="subtitle">Интерактивная история · 2025—2026</div></header>
+  <div class="stage"><canvas id="game" width="1280" height="720" aria-label="Игра Женя и Катя"></canvas></div>
+  <div class="bottom">
+    <div><b>Женя:</b> WASD · E — взаимодействие <span class="tag">|</span> <b>Катя:</b> стрелки · Enter — взаимодействие</div>
+    <div class="help">J — журнал · Esc — пауза · Пробел / Enter — продолжить диалог</div>
+  </div>
+  <div class="foot">Локальная браузерная версия. Прогресс автоматически сохраняется в этом браузере.</div>
+</main>
+<script>
+(()=>{
+'use strict';
+const canvas=document.getElementById('game'),ctx=canvas.getContext('2d');
+const W=1280,H=720;ctx.imageSmoothingEnabled=false;
+const SAVE_KEY='jenya_katya_story_save_v2';
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+const dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
+const rnd=(n)=>{let x=Math.sin(n*127.1+311.7)*43758.5453;return x-Math.floor(x)};
+const C={ink:'#17151c',ink2:'#25202a',wall:'#53464b',floor:'#786158',floor2:'#69534c',cream:'#f2e4d1',muted:'#bba99a',pink:'#d88e9c',gold:'#e8c17d',green:'#77977e',blue:'#7b94a7'};
+const chapters=[
+ {title:'Два разных вечера',date:'31 октября 2025',place:'Две отдельные квартиры',scene:'apartments',intro:'Женя и Катя возвращаются каждый в свою квартиру. Они ещё не знакомы. Впереди — обычный вечер, который неожиданно станет началом общей истории.'},
+ {title:'Первая встреча',date:'7 ноября 2025',place:'Пассаж · Екатеринбург',scene:'street',intro:'После знакомства в Дайвинчике Женя и Катя впервые встречаются у Пассажа. Впереди прогулка, поиск жидкости и первое приглашение домой.'},
+ {title:'Новый общий дом',date:'10 декабря 2025',place:'Большакова',scene:'apartment',intro:'Начинается переезд на Большакова. Вещи постепенно оказываются в одной квартире — начинается совместная жизнь и накопления.'},
+ {title:'Февраль. Возвращение домой',date:'Январь — февраль 2026',place:'Квартира и поездки к родителям',scene:'memory',intro:'В январе Женя попадает в больницу. 14 февраля он выписывается. Остаток месяца — восстановление, поездки к родителям, совместные поделки и домашняя еда.'},
+ {title:'Первая общая работа',date:'5 марта 2026',place:'Ресторан',scene:'restaurant',intro:'Женя и Катя устраиваются работать официантами. Новый этап — теперь они осваивают работу вместе.'},
+ {title:'Лето, которое пришлось пережить',date:'Июнь — август 2026',place:'Дом и подготовка к операции',scene:'summer',intro:'Летом Катя болеет, впереди обследования и подготовка к операции. 31 августа происходит операция.'},
+ {title:'Дорога на север и переезд',date:'Сентябрь — октябрь 2026',place:'Родители Кати · Белоярский',scene:'yard',intro:'После работы в Ozon и событий сентября начинается новая дорога. 5 октября Женя и Катя приезжают к родителям Кати, помогают по дому, а затем переезжают в Белоярский.'},
+ {title:'Ноябрьские дни',date:'5–12 ноября 2026',place:'Белоярский · Сосновка',scene:'celebration',intro:'День рождения Жени, годовщина, обычные дни вместе и поездка в Сосновку — посёлок, где выросла Катя.'},
+ {title:'Декабрь. Непростой день',date:'2 декабря 2026',place:'Квартира',scene:'kitchen',intro:'Во время уборки плиты Женя оказывается вовлечён в историю с мошенниками и доступом к iPhone. Это событие становится частью вашей общей хронологии.'}
+];
+const storyLog=[];
+let state={mode:'title',chapter:0,stage:0,maxUnlocked:0,dialogue:[],dialogueIndex:0,returnMode:'play',toast:'',toastTime:0,phone:{jSkips:0,jGold:false,jLiked:false,kLiked:false,kCanon:false},lastSave:0,pausedFrom:'play',journalScroll:0};
+let players=[
+ {id:'j',name:'Женя',x:245,y:535,dir:'down',walk:0,sleep:false,zone:0},
+ {id:'k',name:'Катя',x:1035,y:535,dir:'down',walk:0,sleep:false,zone:1}
+];
+let keys=Object.create(null),uiButtons=[],lastTime=performance.now(),storedStage=0;
+const sharedStart=[{x:445,y:520},{x:835,y:520}];
+const palettes={
+ street:{ground:'#36343a',walk:'#5b5656',wall:'#55494a',light:'#e5b878'},
+ apartment:{ground:'#67534d',walk:'#856b5e',wall:'#5c4a4b',light:'#e9bf7e'},
+ memory:{ground:'#67574d',walk:'#806a5c',wall:'#5b4a4c',light:'#e8c68a'},
+ restaurant:{ground:'#63483c',walk:'#80604c',wall:'#44383b',light:'#edc486'},
+ summer:{ground:'#716052',walk:'#897566',wall:'#5e4d4d',light:'#e9c88c'},
+ yard:{ground:'#52614b',walk:'#8a795c',wall:'#554a43',light:'#f0c77e'},
+ celebration:{ground:'#68554f',walk:'#80695d',wall:'#59464b',light:'#f2c27e'},
+ kitchen:{ground:'#716057',walk:'#8a7567',wall:'#57484a',light:'#f3c780'}
+};
+const stageData={
+ 1:[
+  {id:'passage',label:'Пассаж',x:640,y:220,lines:['У Пассажа начинается ваша первая встреча.','Вы наконец видите друг друга не на экране телефона.']},
+  {id:'liquid',label:'Поиск жидкости',x:1040,y:420,lines:['Вы гуляете и ищете жидкость.','Этот небольшой эпизод тоже останется в памяти первой встречи.']},
+  {id:'invite',label:'Пригласить Катю домой',x:640,y:570,lines:['После прогулки Катя приглашена домой.','Так заканчивается день первой встречи — и начинается следующая глава.']}
+  ],
+ 2:[
+  {id:'box1',label:'Коробка 1',x:270,y:570,lines:['Первая часть вещей собрана.']},
+  {id:'box2',label:'Коробка 2',x:590,y:575,lines:['Вещей становится всё больше. Вы переносите их в общий дом.']},
+  {id:'box3',label:'Коробка 3',x:950,y:560,lines:['Последние коробки тоже готовы.']},
+  {id:'door',label:'Новый дом',x:1130,y:275,lines:['10 декабря 2025 года — переезд на Большакова.','Теперь у вас общий дом. Вы начинаете жить вместе и копить.']}
+  ],
+ 3:[
+  {id:'jan',label:'Январь',x:250,y:310,lines:['Январь 2026 года. Женя попадает в больницу.','Этот период становится непростым для вас обоих.']},
+  {id:'feb',label:'14 февраля',x:640,y:310,lines:['14 февраля 2026 года Женя выписывается.','Вы снова можете проводить время вместе.']},
+  {id:'home',label:'Домашние воспоминания',x:1000,y:490,lines:['Остаток февраля проходит в отдыхе и поездках к родителям.','Вы вместе мастерите поделки и готовите бефстроганов с говядиной и пюрешкой.']}
+  ],
+ 4:[
+  {id:'counter',label:'Начало смены',x:640,y:235,lines:['5 марта 2026 года вы устраиваетесь работать официантами.','Начинается новый общий этап — работа в зале.']},
+  {id:'table1',label:'Стол 1',x:330,y:450,lines:['Первый заказ принят.']},
+  {id:'table2',label:'Стол 2',x:945,y:450,lines:['Ещё один стол обслужен.']},
+  {id:'table3',label:'Стол 3',x:640,y:590,lines:['Смена продолжается. Вы учитесь справляться с работой вместе.']}
+  ],
+ 5:[
+  {id:'calendar',label:'Календарь',x:300,y:310,lines:['Июнь — август 2026 года. Катя болеет, начинается подготовка к операции.']},
+  {id:'support',label:'Быть рядом',x:640,y:490,lines:['В этот период особенно важно оставаться рядом друг с другом.']},
+  {id:'date',label:'31 августа',x:995,y:310,lines:['31 августа 2026 года — операция Кати.','Этот этап остаётся важной частью вашей истории.']}
+  ],
+ 6:[
+  {id:'garden',label:'Грядки',x:360,y:470,lines:['5 октября вы приезжаете к родителям Кати.','Женя вместе с папой Кати убирает навоз и переносит его на грядки, чтобы удобрить землю.']},
+  {id:'pizza',label:'Домашняя пицца',x:920,y:250,lines:['После работы по дому вы заходите поесть домашнюю пиццу.','Её готовили Катя и её мама.']},
+  {id:'move1',label:'Собрать вещи',x:275,y:585,lines:['После этого дня начинается полный переезд в квартиру в городе Белоярский.']},
+  {id:'move2',label:'Последняя коробка',x:650,y:585,lines:['Вещи постепенно переезжают в новый дом.']},
+  {id:'jobs',label:'Новая работа',x:1040,y:500,lines:['Женя устраивается в Burger King. Катя неделю работает в Додо, а затем откликается в «585 Золото».','В это время у вас также появляются дела с походами к зубному.']}
+  ],
+ 7:[
+  {id:'decor',label:'Украшения',x:300,y:310,lines:['5 ноября 2026 года — день рождения Жени.','Катя готовит сюрприз и украшает комнату.']},
+  {id:'dessert',label:'Пирожное',x:950,y:300,lines:['7 ноября 2026 года — ваша годовщина.','Вы отмечаете её дома с пирожным.']},
+  {id:'nov9',label:'9 ноября',x:640,y:525,lines:['9 ноября вы снова начинаете курить вейп.','Это ещё одна дата в хронологии ноября.']},
+  {id:'road',label:'Дорога в Сосновку',x:640,y:240,lines:['12 ноября вы едете в Сосновку за папой Кати.']},
+  {id:'village',label:'Посёлок Кати',x:1030,y:520,lines:['Катя показывает Жене посёлок, где выросла.','Вы знакомитесь с местом, которое хранит её детские воспоминания.']}
+  ],
+ 8:[
+  {id:'stove',label:'Плита',x:350,y:330,lines:['2 декабря 2026 года. Женя моет плиту.']},
+  {id:'phone',label:'Телефон',x:900,y:340,lines:['В этот день мошенники получают доступ к iPhone Жени.','Событие становится тяжёлым эпизодом вашей истории, но не её концом.']}
+  ]
+};
+
+function loadSave(){try{const s=JSON.parse(localStorage.getItem(SAVE_KEY)||'null');if(s&&Number.isInteger(s.maxUnlocked)){state.maxUnlocked=clamp(s.maxUnlocked,0,chapters.length-1);state.chapter=clamp(s.chapter||0,0,chapters.length-1);storedStage=clamp(s.stage||0,0,20);state.stage=storedStage;if(Array.isArray(s.log))storyLog.push(...s.log.slice(-60));return true}}catch(e){}return false}
+let hasSave=loadSave();
+function save(){try{localStorage.setItem(SAVE_KEY,JSON.stringify({maxUnlocked:state.maxUnlocked,chapter:state.chapter,stage:state.stage,log:storyLog.slice(-60)}));state.lastSave=performance.now();hasSave=true;storedStage=state.stage}catch(e){}}
+function setToast(t){state.toast=t;state.toastTime=2.2}
+function addLog(t){storyLog.push(t);if(storyLog.length>80)storyLog.shift();save()}
+function startChapter(n,resume=false){state.chapter=n;state.stage=resume?storedStage:0;storedStage=0;state.maxUnlocked=Math.max(state.maxUnlocked,n);state.mode='chapterIntro';state.dialogue=[];state.phone={jSkips:0,jGold:false,jLiked:false,kLiked:false,kCanon:false};players[0].sleep=false;players[1].sleep=false;
+ if(n===0){players=[{id:'j',name:'Женя',x:320,y:720,dir:'up',walk:0,sleep:false,zone:0},{id:'k',name:'Катя',x:960,y:720,dir:'up',walk:0,sleep:false,zone:1}];}
+ else {players=[{id:'j',name:'Женя',x:sharedStart[0].x,y:sharedStart[0].y,dir:'down',walk:0,sleep:false,zone:-1},{id:'k',name:'Катя',x:sharedStart[1].x,y:sharedStart[1].y,dir:'down',walk:0,sleep:false,zone:-1}];}
+ save();}
+function nextChapter(){if(state.chapter<chapters.length-1){state.maxUnlocked=Math.max(state.maxUnlocked,state.chapter+1);startChapter(state.chapter+1)}else{state.mode='credits';save()}}
+function completeChapter(){state.maxUnlocked=Math.max(state.maxUnlocked,Math.min(chapters.length-1,state.chapter+1));state.mode='chapterComplete';save();addLog(chapters[state.chapter].date+' — '+chapters[state.chapter].title)}
+function startDialogue(lines,returnMode='play'){state.dialogue=lines.map((s,i)=>typeof s==='string'?{speaker:i%2?'Катя':'Женя',text:s}:s);state.dialogueIndex=0;state.returnMode=returnMode;state.mode='dialogue'}
+function advanceDialogue(){state.dialogueIndex++;if(state.dialogueIndex>=state.dialogue.length){state.mode=state.returnMode;state.dialogue=[];if(state._completeAfterDialogue){state._completeAfterDialogue=false;completeChapter()}}}
+function finishStage(stage){state.stage++;save();startDialogue(stage.lines,'play');if(state.stage>=stageData[state.chapter].length)state._completeAfterDialogue=true;}
+function bounds(p){if(state.chapter===0){return p.id==='j'?{minX:38,maxX:615,minY:220,maxY:675}:{minX:665,maxX:1242,minY:220,maxY:675}}return{minX:34,maxX:1246,minY:180,maxY:682}}
+function obstaclesForChapter(){const ch=state.chapter;if(ch===1)return[{x:0,y:0,w:1280,h:120},{x:0,y:120,w:180,h:160},{x:1100,y:120,w:180,h:160}];if(ch===4)return[{x:420,y:120,w:440,h:100}];if(ch===6)return[{x:0,y:0,w:1280,h:160}];return[]}
+function canMoveTo(nx,ny,p){const b=bounds(p);if(nx<b.minX||nx>b.maxX||ny<b.minY||ny>b.maxY)return false;for(const o of obstaclesForChapter()){if(nx>o.x-22&&nx<o.x+o.w+22&&ny>o.y-18&&ny<o.y+o.h+18)return false}return true}
+function movePlayer(p,dx,dy,dt){if(p.sleep||state.mode!=='play')return;let speed=210,mag=Math.hypot(dx,dy)||1;dx=dx/mag*speed*dt;dy=dy/mag*speed*dt;let nx=p.x+dx,ny=p.y+dy;if(canMoveTo(nx,p.y,p))p.x=nx;if(canMoveTo(p.x,ny,p))p.y=ny;if(Math.abs(dx)+Math.abs(dy)>.05){p.walk+=dt*10;if(Math.abs(dx)>Math.abs(dy))p.dir=dx<0?'left':'right';else p.dir=dy<0?'up':'down'}}
+function interact(p){if(state.mode==='app'){return}if(state.mode!=='play')return;
+ if(state.chapter===0){const bed=p.id==='j'?{x:465,y:260}:{x:1100,y:260};if(dist(p,bed)<125){p.sleep=true;setToast(p.name+' лёг(ла) спать');if(players.every(q=>q.sleep)){state.mode='app';setToast('На телефонах открывается Дайвинчик')}}else setToast('Подойди ближе к кровати');return;}
+ const stages=stageData[state.chapter]||[];const wanted=stages[state.stage];if(!wanted){completeChapter();return}const target={x:wanted.x,y:wanted.y};if(dist(p,target)<105){finishStage(wanted)}else{setToast('Подойди ближе: '+wanted.label)}}
+function appAction(key){const ph=state.phone;if(key==='s'&&!ph.jGold){ph.jSkips++;if(ph.jSkips>=3){ph.jGold=true;setToast('Появилась золотая анкета Кати.');}else setToast('Женя листает анкеты дальше…');return}
+ if(key==='w'){if(ph.jGold&&!ph.jLiked){ph.jLiked=true;setToast('Женя поставил Кате лайк ♥');checkMutual();}else if(!ph.jGold)setToast('Пока листаем анкеты клавишей S');return}
+ if(key==='arrowdown'&&!ph.kLiked){ph.kCanon=true;state.mode='canon';return}
+ if(key==='arrowup'&&!ph.kLiked){ph.kLiked=true;setToast('Катя поставила Жене лайк ♥');checkMutual();return}}
+function checkMutual(){if(state.phone.jLiked&&state.phone.kLiked){state.mode='meetStart';save()}}
+function beginPlay(){if(state.chapter===0){state.mode='entering';setToast('Оба возвращаются домой после долгого дня…')}else state.mode='play';}
+function actionKey(k){if(state.mode==='title'){if(k==='enter'||k===' ')startChapter(hasSave?state.chapter:0,hasSave);if(k==='c')state.mode='chapterSelect';return}
+ if(state.mode==='chapterSelect'){if(k==='escape'||k==='backspace'){state.mode='title';return}const digit=Number(k);if(Number.isInteger(digit)&&digit>=1&&digit<=chapters.length){startChapter(digit-1,false);return}return}
+ if(state.mode==='chapterIntro'){if(k==='enter'||k===' ')beginPlay();return}
+ if(state.mode==='dialogue'){if(k==='enter'||k===' '||k==='e'){advanceDialogue()}return}
+ if(state.mode==='canon'){if(k==='arrowup'||k==='enter'){state.mode='app';state.phone.kCanon=false;setToast('Правильно. Не ломаем канон ♥')}return}
+ if(state.mode==='meetStart'){if(k==='enter'||k===' '){startChapter(1);return}}
+ if(state.mode==='chapterComplete'){if(k==='enter'||k===' '){nextChapter();return}}
+ if(state.mode==='credits'){if(k==='enter'||k===' '){state.mode='title';return}}
+ if(state.mode==='journal'){if(k==='escape'||k==='j'){state.mode='play';return}if(k==='arrowdown')state.journalScroll++;if(k==='arrowup')state.journalScroll=Math.max(0,state.journalScroll-1);return}
+ if(state.mode==='pause'){if(k==='escape'||k==='enter'){state.mode=state.pausedFrom;return}return}
+ if(state.mode==='app'){if(k==='s'||k==='w'||k==='arrowdown'||k==='arrowup')appAction(k);return}
+ if(state.mode==='play'){
+  if(k==='escape'){state.pausedFrom='play';state.mode='pause';return}
+  if(k==='j'){state.mode='journal';state.journalScroll=0;return}
+  if(k==='e')interact(players[0]);if(k==='enter')interact(players[1]);
+ }
+}
+// Read movement by physical key position (KeyboardEvent.code), not the active
+// keyboard layout. This keeps WASD working when Windows is switched to Russian.
+function normalizedKey(e){
+ const physical={KeyW:'w',KeyA:'a',KeyS:'s',KeyD:'d',KeyE:'e',KeyJ:'j'};
+ if(physical[e.code]) return physical[e.code];
+ if(e.code==='Space') return ' ';
+ if(e.code==='Enter'||e.code==='NumpadEnter') return 'enter';
+ if(e.code==='Escape') return 'escape';
+ if(e.code==='ArrowUp') return 'arrowup';
+ if(e.code==='ArrowDown') return 'arrowdown';
+ if(e.code==='ArrowLeft') return 'arrowleft';
+ if(e.code==='ArrowRight') return 'arrowright';
+ return (e.key||'').toLowerCase();
+}
+window.addEventListener('keydown',e=>{
+ const k=normalizedKey(e);
+ if(['arrowup','arrowdown','arrowleft','arrowright',' '].includes(k)) e.preventDefault();
+ if(!keys[k]) actionKey(k);
+ keys[k]=true;
+});
+window.addEventListener('keyup',e=>{keys[normalizedKey(e)]=false});
+window.addEventListener('blur',()=>{keys=Object.create(null)});
+
+function rect(x,y,w,h,color){ctx.fillStyle=color;ctx.fillRect(Math.round(x),Math.round(y),Math.round(w),Math.round(h))}
+function line(x1,y1,x2,y2,color,width=1){ctx.strokeStyle=color;ctx.lineWidth=width;ctx.beginPath();ctx.moveTo(x1,y1);ctx.lineTo(x2,y2);ctx.stroke()}
+function txt(t,x,y,size=18,color=C.cream,align='left',font='Georgia'){ctx.fillStyle=color;ctx.font=`${size}px ${font}`;ctx.textAlign=align;ctx.textBaseline='alphabetic';ctx.fillText(t,x,y)}
+function wrapText(text,x,y,maxW,lineH,size=19,color=C.cream,align='left'){ctx.font=`${size}px Georgia`;let words=text.split(' '),lineText='',yy=y;for(const word of words){const test=lineText?lineText+' '+word:word;if(ctx.measureText(test).width>maxW&&lineText){txt(lineText,x,yy,size,color,align);lineText=word;yy+=lineH}else lineText=test}if(lineText)txt(lineText,x,yy,size,color,align);return yy}
+function panel(x,y,w,h,fill='#201b24',stroke='#8d7362'){rect(x,y,w,h,fill);rect(x+2,y+2,w-4,h-4,'#ffffff08');line(x,y,x+w,y,stroke,2);line(x,y+h,x+w,y+h,'#46373a',2);line(x,y,x,y+h,stroke,2);line(x+w,y,x+w,y+h,'#46373a',2)}
+function button(x,y,w,h,label,cb,primary=false){const hot=pointer.x>=x&&pointer.x<=x+w&&pointer.y>=y&&pointer.y<=y+h;rect(x,y,w,h,hot?(primary?'#b87983':'#59464a'):(primary?'#885d68':'#393038'));line(x,y,x+w,y,primary?'#e4b7aa':'#806b60',2);line(x,y+h,x+w,y+h,'#17131a',2);txt(label,x+w/2,y+h/2+7,17,'#fff0dd','center');uiButtons.push({x,y,w,h,cb})}
+let pointer={x:-99,y:-99};canvas.addEventListener('pointermove',e=>{const r=canvas.getBoundingClientRect();pointer.x=(e.clientX-r.left)*W/r.width;pointer.y=(e.clientY-r.top)*H/r.height});canvas.addEventListener('pointerdown',e=>{const r=canvas.getBoundingClientRect(),px=(e.clientX-r.left)*W/r.width,py=(e.clientY-r.top)*H/r.height;for(let i=uiButtons.length-1;i>=0;i--){const b=uiButtons[i];if(px>=b.x&&px<=b.x+b.w&&py>=b.y&&py<=b.y+b.h){b.cb();return}}});
+function tileFloor(x,y,w,h,base,seed=1,step=48){rect(x,y,w,h,base);for(let yy=y;yy<y+h;yy+=step){for(let xx=x;xx<x+w;xx+=step){let v=rnd(seed+xx*.1+yy*.31);rect(xx,yy,w>step?step-2:w,step-2,v>.5?'#ffffff08':'#00000009');line(xx,yy,xx+step-2,yy,'#20171a22',1);line(xx,yy,xx,yy+step-2,'#20171a22',1);}}}
+function drawWindow(x,y,w,h,sky='#374456'){rect(x,y,w,h,'#332a30');rect(x+6,y+6,w-12,h-12,sky);for(let i=0;i<10;i++){let sx=x+10+rnd(i+3)*Math.max(1,w-20),sy=y+10+rnd(i+8)*Math.max(1,h-20);rect(sx,sy,3,3,'#e6c78d99')}line(x+w/2,y+5,x+w/2,y+h-5,'#b69b85',4);line(x+5,y+h/2,x+w-5,y+h/2,'#b69b85',4)}
+function drawBed(x,y,w=170,h=205,blanket='#8e646e'){rect(x+7,y+9,w,h,'#17131955');rect(x,y,w,h,'#47343a');rect(x+7,y+7,w-14,h-14,blanket);rect(x+14,y+14,w-28,56,'#ead9c7');rect(x+20,y+19,(w-45)/2,42,'#f2e5d7');rect(x+w/2+3,y+19,(w-45)/2,42,'#d7c3b9');rect(x+12,y+80,w-24,h-94,'#73515c');for(let i=0;i<6;i++)line(x+22+i*23,y+84,x+22+i*23,y+h-22,'#ffffff12',2);}
+function drawDesk(x,y){rect(x+5,y+7,150,64,'#20171a55');rect(x,y,150,58,'#593f35');rect(x+8,y+7,134,42,'#a37b5d');rect(x+25,y+20,42,26,'#282630');rect(x+28,y+23,36,19,'#9b8b85');rect(x+91,y+20,25,24,'#e2d3bb');}
+function drawPlant(x,y){rect(x-10,y+16,28,21,'#704d3f');rect(x-7,y+13,22,6,'#ad7f5e');for(let i=0;i<7;i++){let a=i* Math.PI*2/7;rect(x+Math.cos(a)*12-4,y+Math.sin(a)*11-10,9,15,i%2?'#63846a':'#78936c')}}
+function drawSofa(x,y,color='#81706e'){rect(x+4,y+7,190,82,'#1b141855');rect(x,y,190,78,'#43363b');rect(x+7,y+7,176,64,color);rect(x+14,y+13,73,50,'#ffffff12');rect(x+101,y+13,73,50,'#00000012');rect(x+13,y+72,18,8,'#3b2c2d');rect(x+160,y+72,18,8,'#3b2c2d')}
+function drawApartment(x,y,w,h,variant=0){const wall=variant?'#594b50':'#514449',floor=variant?'#80665d':'#765d55';rect(x,y,w,h,'#201a20');rect(x+12,y+12,w-24,150,wall);tileFloor(x+12,y+162,w-24,h-174,floor,variant?44:22,48);for(let i=0;i<Math.floor((w-24)/28);i++)rect(x+15+i*28,y+155,24,7,'#3e3033');drawWindow(x+44,y+36,170,91,variant?'#263b4e':'#33404f');drawBed(x+w-225,y+35,180,210,variant?'#756779':'#8c606b');drawSofa(x+75,y+295,variant?'#6c7776':'#896b68');drawDesk(x+35,y+h-115);drawPlant(x+w-75,y+h-115);rect(x+w/2-76,y+390,154,100,variant?'#765b56':'#956e62');rect(x+w/2-66,y+400,134,80,'#b78d79');rect(x+w/2-55,y+410,112,60,'#71544f');rect(x+w/2-50,y+414,102,4,'#d5a78c');
+ // A softly animated TV and a warm floor lamp make the room feel inhabited.
+ const tm=performance.now()/1000;rect(x+w/2-28,y+170,78,50,'#2b252b');rect(x+w/2-23,y+175,68,38,'#4e5960');rect(x+w/2-20,y+178,62,31,tm%1>.5?'#6d7775':'#626e70');rect(x+w/2-18+Math.sin(tm*2)*8,y+183,18,4,'#d2b88b');rect(x+w/2-13,y+223,46,5,'#34272a');rect(x+255,y+275,10,37,'#493538');rect(x+243,y+266,34,13,'#d6a76f');let glow=ctx.createRadialGradient(x+260,y+275,2,x+260,y+275,100);glow.addColorStop(0,'#ffd38b1c');glow.addColorStop(1,'#ffd38b00');ctx.fillStyle=glow;ctx.fillRect(x+160,y+175,200,200);
+ // Front door at the lower edge of each apartment.
+ rect(x+w/2-44,y+h-28,88,28,'#33252a');rect(x+w/2-38,y+h-26,76,26,'#80583f');rect(x+w/2-30,y+h-22,60,19,'#9b7152');rect(x+w/2+24,y+h-15,4,4,'#e1bd7b');}
+function drawApartments(){rect(0,0,W,H,'#15131a');drawApartment(0,0,640,720,0);drawApartment(640,0,640,720,1);rect(634,0,12,H,'#1d171e');line(640,0,640,H,'#a18a78',2);rect(25,20,590,38,'#17131acb');rect(665,20,590,38,'#17131acb');txt('КВАРТИРА ЖЕНИ',45,47,17,'#e9c9a7');txt('КВАРТИРА КАТИ',685,47,17,'#e9c9a7');rect(0,0,W,H,'#08070b14');}
+function drawStreet(){rect(0,0,W,H,'#39363b');tileFloor(0,0,W,720,'#49464a',12,64);rect(0,0,W,242,'#4d4143');for(let i=0;i<5;i++){const bx=25+i*250;rect(bx,48,210,195,'#584449');rect(bx+11,61,188,171,'#7a5b51');rect(bx+21,77,166,95,'#323d49');rect(bx+27,83,154,83,'#4a6170');for(let j=0;j<3;j++){rect(bx+25+j*54,179,42,46,'#3b292c');rect(bx+29+j*54,183,34,38,'#c89e70')}rect(bx+10,230,190,11,'#3c2c2e');}
+rect(0,245,W,55,'#8b7770');line(0,300,W,300,'#b4a096',3);rect(0,310,W,410,'#454449');for(let y=330;y<710;y+=72){for(let x=0;x<W;x+=116){rect(x+5,y+5,95,2,'#ffffff0d')}}
+// crosswalk and street furniture
+for(let i=0;i<8;i++)rect(470+i*42,625,23,60,'#b6aaa0');drawLamp(210,315);drawLamp(1080,315);drawBench(460,505);drawBench(810,505);rect(470,35,340,36,'#251e25');txt('ПАССАЖ',640,61,23,'#f0d7b6','center');}
+function drawLamp(x,y){rect(x-4,y-8,8,105,'#32282a');rect(x-15,y-15,30,17,'#a17c5e');rect(x-11,y-22,22,9,'#f6d29a');let g=ctx.createRadialGradient(x,y,2,x,y,92);g.addColorStop(0,'#f7cf8b33');g.addColorStop(1,'#f7cf8b00');ctx.fillStyle=g;ctx.fillRect(x-100,y-100,200,200)}
+function drawBench(x,y){rect(x,y,130,12,'#593c31');rect(x+8,y+13,8,27,'#392b2b');rect(x+112,y+13,8,27,'#392b2b');rect(x-4,y-12,138,10,'#8a6046')}
+function drawRestaurant(){rect(0,0,W,H,'#3b3031');tileFloor(0,0,W,H,'#785a45',29,58);rect(0,0,W,145,'#4b3838');for(let i=0;i<14;i++){rect(i*95+8,18,78,6,'#b88b65');rect(i*95+8,33,78,2,'#291e20')}rect(310,128,660,106,'#3d2929');rect(328,140,624,80,'#a27652');rect(328,208,624,25,'#4c352d');for(let i=0;i<3;i++){const x=245+i*390,y=365+(i%2)*155;rect(x-4,y+15,174,90,'#241b1d55');rect(x,y,166,78,'#694633');rect(x+9,y+8,148,62,'#a87a55');rect(x+20,y+18,126,42,'#c09a6b');rect(x+28,y+26,37,25,'#eee0c6');rect(x+100,y+26,34,25,'#eee0c6');rect(x+70,y+80,26,54,'#3d2c2a')}drawLamp(100,265);drawLamp(1180,265)}
+function drawGarden(){rect(0,0,W,H,'#52634d');for(let i=0;i<9;i++){rect(40+i*140,210,95,450,'#8a704f');rect(45+i*140,218,85,433,'#9b805b');for(let j=0;j<10;j++){let xx=58+i*140+(j%3)*18,yy=235+j*39;rect(xx,yy,7,9,'#567849');rect(xx+5,yy-3,7,7,'#6e9055')}}rect(0,0,W,158,'#5d4c43');for(let i=0;i<4;i++){rect(70+i*310,30,235,130,'#765b4a');rect(84+i*310,45,207,101,'#b18c69');rect(100+i*310,62,70,68,'#34414a');rect(188+i*310,62,85,68,'#3d302e')}rect(0,650,W,70,'#4a473b')}
+function drawKitchen(){drawApartment(0,0,W,H,1);rect(0,155,W,70,'#403438');for(let i=0;i<4;i++){rect(38+i*300,166,265,50,'#765444');rect(44+i*300,172,253,38,'#a27a5c')}rect(185,250,265,145,'#29252a');rect(195,260,245,125,'#77747a');rect(210,275,215,95,'#49454d');rect(780,275,260,100,'#493739');rect(792,288,236,80,'#a17b62');drawPlant(1120,465)}
+function drawMemory(){drawApartment(0,0,W,H,0);rect(55,195,1170,470,'#201c25aa');for(let i=0;i<3;i++){const x=150+i*370;rect(x,260,260,270,'#b4a18b');rect(x+8,268,244,254,'#e4d5c1');rect(x+26,288,208,145,i===1?'#bd9290':'#a9a0a0');rect(x+45,450,170,47,'#79645d');txt(i===0?'ЯНВАРЬ':i===1?'14 ФЕВРАЛЯ':'ФЕВРАЛЬ',x+130,565,18,'#efd8bb','center')} }
+function drawYardVillage(){drawGarden();rect(0,0,W,170,'#51413e');rect(0,145,W,40,'#ad8e6e');for(let i=0;i<4;i++){const x=65+i*300;rect(x,38,235,128,'#785b4a');rect(x+12,51,211,100,'#ba936f');rect(x+31,74,70,63,'#35424a');rect(x+119,74,78,63,'#503a34')}rect(0,570,W,150,'#71604b');for(let i=0;i<7;i++){rect(60+i*170,585,110,10,'#aa8c68');rect(70+i*170,600,90,7,'#4d6243')}}
+function drawScene(){switch(chapters[state.chapter].scene){case'apartments':drawApartments();break;case'street':drawStreet();break;case'apartment':drawApartment(0,0,W,H,0);break;case'memory':drawMemory();break;case'restaurant':drawRestaurant();break;case'summer':drawApartment(0,0,W,H,1);break;case'yard':drawYardVillage();break;case'celebration':if(state.chapter===7&&state.stage>=4)drawYardVillage();else{drawApartment(0,0,W,H,0);drawPartyDecor()}break;case'kitchen':drawKitchen();break;default:drawApartment(0,0,W,H,0)}}
+function drawPartyDecor(){for(let i=0;i<14;i++){let x=120+i*80,y=155+(i%2)*24;rect(x,y,13,16,['#d98e9d','#e7c37e','#8eafaa'][i%3]);line(x+6,y+16,x+6,y+45,'#ad8f79',1)}rect(405,270,470,9,'#d6b68b');for(let i=0;i<7;i++)rect(425+i*65,280,8,95,'#d6b68b')}
+function drawPlayer(p){const x=Math.round(p.x),y=Math.round(p.y),bob=Math.abs(Math.sin(p.walk))*3*(p.walk%1?1:0);ctx.fillStyle='#0b090d77';ctx.beginPath();ctx.ellipse(x,y+3,19,7,0,0,Math.PI*2);ctx.fill();if(p.sleep){rect(x-18,y-25,36,34,p.id==='k'?'#6c5262':'#4a424b');rect(x-13,y-35,26,21,'#e7d4bf');rect(x-12,y-39,25,10,p.id==='k'?'#32242e':'#3e2d2b');txt('z z',x+22,y-45,17,'#e7d4bf');return}
+ const girl=p.id==='k';let by=y-bob;const front=p.dir==='down',back=p.dir==='up',side=p.dir==='left'||p.dir==='right';
+ // legs / wide trousers
+ rect(x-12,by-17,11,23,'#242329');rect(x+1,by-17,12,23,'#242329');rect(x-13,by+3,13,7,'#17171d');rect(x+1,by+3,14,7,'#17171d');rect(x-14,by+6,15,4,'#39333a');rect(x+1,by+6,16,4,'#39333a');
+ // body
+ rect(x-16,by-48,32,34,girl?'#26252b':'#17171d');rect(x-19,by-44,8,29,girl?'#28242b':'#19191f');rect(x+11,by-44,8,29,girl?'#28242b':'#19191f');
+ if(!girl){rect(x-19,by-44,3,23,'#dedede');rect(x-13,by-44,3,23,'#dedede');rect(x+10,by-44,3,23,'#dedede');rect(x+16,by-44,3,23,'#dedede');rect(x-8,by-51,16,6,'#343039')}
+ // head, hair
+ rect(x-11,by-70,22,24,'#e8c3ab');rect(x-14,by-75,28,16,girl?'#2a2029':'#332723');rect(x-14,by-66,5,20,girl?'#2a2029':'#332723');rect(x+9,by-66,5,20,girl?'#2a2029':'#332723');rect(x-10,by-77,21,6,girl?'#352630':'#49342d');
+ if(girl){rect(x-16,by-53,6,36,'#2c202a');rect(x+10,by-53,6,36,'#2c202a');rect(x-16,by-22,7,10,'#2c202a');rect(x+9,by-22,7,10,'#2c202a')}else{rect(x-12,by-78,9,5,'#4a342d');rect(x+2,by-79,10,6,'#4a342d')}
+ if(front||side){const eyeX=side?(p.dir==='left'?x-5:x+4):x-6;rect(eyeX,by-62,3,3,'#34252a');if(!side)rect(x+4,by-62,3,3,'#34252a');rect(x-2,by-53,4,2,'#b77e75')}
+ if(back){rect(x-12,by-69,24,19,girl?'#2b202b':'#3b2a25');}
+}
+function drawHotspots(){if(state.chapter===0)return;const data=stageData[state.chapter]||[],s=data[state.stage];if(!s)return;const pulse=.5+.5*Math.sin(performance.now()/210);ctx.save();ctx.globalAlpha=.45+.35*pulse;ctx.strokeStyle=C.gold;ctx.lineWidth=3;ctx.setLineDash([9,7]);ctx.beginPath();ctx.arc(s.x,s.y,42+pulse*5,0,Math.PI*2);ctx.stroke();ctx.restore();rect(s.x-4,s.y-4,8,8,C.gold);panel(24,628,360,61,'#211b23','#92745c');txt('ЦЕЛЬ',43,651,12,'#d9b78c');txt(s.label,43,676,19,C.cream)}
+function drawHud(){const ch=chapters[state.chapter];panel(20,18,390,68,'#18151dcf','#7d665c');txt(`ГЛАВА ${state.chapter+1} / ${chapters.length}`,39,42,12,'#d7b98f');txt(ch.title,39,68,22,'#f4e3cf');panel(930,18,330,68,'#18151dcf','#7d665c');txt(ch.date,1194,47,17,'#f0d7b9','right');txt(ch.place,1194,68,12,'#bca99a','right');if(state.mode==='play'&&state.toastTime>0){panel(420,25,440,48,'#17131bdc','#967d68');txt(state.toast,640,55,17,'#f8e6ce','center')}}
+function drawProgress(){if(state.chapter===0){txt('Женя: WASD · E',42,700,14,'#e7cdb5');txt('Катя: стрелки · Enter',1238,700,14,'#e7cdb5','right')}else{txt('WASD / E — Женя',42,700,14,'#e7cdb5');txt('Стрелки / Enter — Катя',1238,700,14,'#e7cdb5','right')}}
+
+function drawTitle(){drawSceneTitle();}
+function drawMenuBackdrop(){rect(0,0,W,H,'#100e15');drawApartment(0,0,W,H,1);rect(0,0,W,H,'#100d17aa');for(let i=0;i<80;i++){let x=rnd(i+5)*W,y=rnd(i+44)*H;rect(x,y,2,2,'#e7c99b66')}}
+function drawSceneTitle(){drawMenuBackdrop();panel(250,75,780,570,'#1b1721eF','#a4846a');txt('Женя',640,145,34,'#f0e2d0','center');txt('♥',640,188,36,C.pink,'center');txt('Катя',640,230,34,'#f0e2d0','center');line(410,255,870,255,'#8d7165',2);txt('НАША ИСТОРИЯ',640,300,18,'#dfbd8c','center');txt('31 октября 2025 — ...',640,330,16,'#c9b6a5','center');button(435,370,410,54,hasSave?'ПРОДОЛЖИТЬ ИСТОРИЮ':'НАЧАТЬ ИСТОРИЮ',()=>startChapter(hasSave?state.chapter:0,hasSave),true);button(435,440,410,54,'ВЫБРАТЬ ГЛАВУ',()=>state.mode='chapterSelect');button(435,510,410,48,'СБРОСИТЬ СОХРАНЕНИЕ',()=>{try{localStorage.removeItem(SAVE_KEY)}catch(e){}state.maxUnlocked=0;state.chapter=0;state.stage=0;storedStage=0;storyLog.length=0;hasSave=false;setToast('Сохранение сброшено')});txt('Два человека. Две квартиры. Одна история.',640,600,15,'#c1ad9c','center')}
+function drawChapterSelect(){drawMenuBackdrop();panel(75,35,1130,650,'#1b1721f2','#a4846a');txt('ВЫБОР ГЛАВЫ',640,86,27,'#f2e1cf','center');txt('Выбери любой этап истории — главы можно запускать отдельно.',640,116,15,'#c9b6a5','center');
+ const cardW=320,cardH=132,gapX=28,gapY=16,startX=138,startY=137;
+ chapters.forEach((ch,i)=>{const col=i%3,row=Math.floor(i/3),x=startX+col*(cardW+gapX),y=startY+row*(cardH+gapY);const current=hasSave&&i===state.chapter;const reached=i<=state.maxUnlocked;const fill=current?'#49313b':reached?'#302630':'#27222a';panel(x,y,cardW,cardH,fill,current?'#dca0a6':reached?'#b28b70':'#74665f');txt('ГЛАВА '+(i+1),x+18,y+27,12,'#d7b98f');txt(ch.title,x+18,y+57,19,'#f1e1cf');txt(ch.date,x+18,y+82,13,'#cbb9a8');const status=current?'ВАШЕ СОХРАНЕНИЕ':reached?'УЖЕ ОТКРЫТА':'НАЧАТЬ ГЛАВУ';txt(status,x+18,y+111,11,current?'#f0b7bc':reached?'#d6b58c':'#b9aaa0');uiButtons.push({x,y,w:cardW,h:cardH,cb:()=>startChapter(i,false)});});
+ button(440,610,400,48,'НАЗАД В ГЛАВНОЕ МЕНЮ',()=>state.mode='title');}
+function drawChapterIntro(){drawScene();rect(0,0,W,H,'#0c0a10b8');panel(230,125,820,470,'#211b25','#9b7c67');txt(`ГЛАВА ${state.chapter+1}`,640,177,14,'#d9b589','center');txt(chapters[state.chapter].title,640,230,32,'#f2e1cd','center');txt(chapters[state.chapter].date,640,266,18,'#d8b8a0','center');wrapText(chapters[state.chapter].intro,640,330,690,31,20,'#e6d7c5','center');button(440,490,400,58,'НАЧАТЬ ГЛАВУ',beginPlay,true);}
+function drawDialogue(){drawScene();for(const p of players)drawPlayer(p);drawHud();rect(0,0,W,H,'#08060b30');panel(80,505,1120,178,'#201b25','#a2836a');const d=state.dialogue[state.dialogueIndex]||{speaker:'',text:''};txt(d.speaker.toUpperCase(),112,540,14,d.speaker==='Катя'?'#e5a6b3':'#d7b585');wrapText(d.text,112,580,1040,32,22,'#f4e6d4');txt('ПРОБЕЛ / E / ENTER — продолжить',1160,658,13,'#bca99a','right')}
+function drawPhone(){drawApartments();rect(0,0,W,H,'#08070b99');panel(32,38,580,636,'#211b25','#92745f');panel(668,38,580,636,'#211b25','#92745f');drawPhoneCard(58,70,528,562,'ЖЕНЯ',state.phone.jGold?'КАТЯ, 20':'Анкета '+(state.phone.jSkips+1),state.phone.jGold?'Золотая анкета. Кажется, это она…':'Листаем дальше — пока не встретится что-то особенное.',state.phone.jGold);
+drawPhoneCard(694,70,528,562,'КАТЯ','ЖЕНЯ, 20','Вау, у него такая прикольная фоточка…',true);txt(state.phone.jGold?'W — поставить лайк':'S — пропустить анкету',322,651,16,'#f2d5a9','center');txt('↑ — поставить лайк',958,651,16,'#f2d5a9','center');txt('Катя: ↓ — НЕ НАЖИМАТЬ',958,677,13,'#e6a1ac','center')}
+function drawPhoneCard(x,y,w,h,who,name,desc,gold){rect(x,y,w,h,'#ddd0c0');rect(x+12,y+12,w-24,h-24,'#f1e7d9');txt('ДАЙВИНЧИК',x+w/2,y+43,18,'#5b4446','center');rect(x+48,y+65,w-96,h-210,gold?'#d8b77b':'#b7a39f');if(gold){const cx=x+w/2,cy=y+184;rect(cx-53,cy-68,106,132,'#f5e4c9');rect(cx-38,cy-58,76,71,'#362a2c');rect(cx-28,cy-39,56,52,'#e8c5ac');rect(cx-44,cy-66,88,35,'#31242a');rect(cx-59,cy+21,118,45,'#26262c');txt('♥',cx,cy+116,52,'#fff0d8','center')}else{const cx=x+w/2,cy=y+160;rect(cx-50,cy-66,100,130,'#84757a');rect(cx-30,cy-48,60,55,'#e4c0aa');rect(cx-38,cy-63,76,30,'#41353a');rect(cx-48,cy-15,16,72,'#42343a');rect(cx+32,cy-15,16,72,'#42343a');rect(cx-50,cy+63,100,10,'#6f6268')}
+txt(name,x+w/2,y+h-113,23,'#493638','center');txt(desc,x+w/2,y+h-83,15,'#705a58','center');rect(x+65,y+h-62,95,38,'#c47b85');rect(x+w-160,y+h-62,95,38,'#6c9a7b');txt('✕',x+112,y+h-35,25,'#fff','center');txt('♥',x+w-112,y+h-35,25,'#fff','center')}
+function drawCanon(){rect(0,0,W,H,'#09070deb');panel(220,190,840,340,'#29212b','#b98d83');txt('ЭЭЭ, ТЫ ЧО ДЕЛАЕШЬ,',640,305,34,'#fff0df','center');txt('не ломай канон!!!',640,360,36,'#f1a8b8','center');txt('Нажми ↑, чтобы вернуться к анкете Жени',640,430,18,'#d8c6b8','center')}
+function drawMeetStart(){drawStreet();drawPlayer(players[0]);drawPlayer(players[1]);rect(0,0,W,H,'#100d17aa');panel(220,170,840,380,'#211b25','#aa806c');txt('ВЗАИМНЫЙ ЛАЙК',640,232,16,'#d9b98b','center');txt('Кажется, что-то только начинается…',640,310,31,'#f3e3d1','center');txt('Два лайка. Два незнакомца. Одна история.',640,360,20,'#d9c5b0','center');button(440,420,400,58,'ПЕРЕЙТИ К ПЕРВОЙ ВСТРЕЧЕ',()=>startChapter(1),true)}
+function drawComplete(){drawScene();drawPlayer(players[0]);drawPlayer(players[1]);rect(0,0,W,H,'#08070bc9');panel(220,150,840,430,'#211b25','#a4846a');txt('ГЛАВА ЗАВЕРШЕНА',640,222,16,'#dab98b','center');txt(chapters[state.chapter].title,640,278,31,'#f3e3d2','center');txt('Воспоминание добавлено в журнал.',640,325,18,'#cbb8a4','center');button(435,390,410,56,state.chapter===chapters.length-1?'ЗАВЕРШИТЬ НА ЭТОМ ЭТАПЕ':'СЛЕДУЮЩАЯ ГЛАВА',nextChapter,true);button(435,463,410,48,'В ГЛАВНОЕ МЕНЮ',()=>state.mode='title')}
+function drawPause(){drawScene();drawPlayer(players[0]);drawPlayer(players[1]);rect(0,0,W,H,'#07060bbd');panel(390,190,500,340,'#211b25','#9b7c67');txt('ПАУЗА',640,267,32,'#f2e1cd','center');button(490,320,300,54,'ПРОДОЛЖИТЬ',()=>state.mode=state.pausedFrom,true);button(490,390,300,48,'ГЛАВНОЕ МЕНЮ',()=>state.mode='title')}
+function drawJournal(){drawScene();rect(0,0,W,H,'#07060bc9');panel(115,55,1050,610,'#211b25','#9a7e68');txt('ЖУРНАЛ ВАШЕЙ ИСТОРИИ',640,103,25,'#f2e1cf','center');const entries=storyLog.length?storyLog:['Здесь будут появляться пройденные воспоминания.'];const start=Math.max(0,entries.length-10-state.journalScroll);let y=157;for(let i=start;i<Math.min(entries.length,start+10);i++){rect(158,y-23,964,44,'#ffffff08');txt('♥',185,y+4,18,C.pink);txt(entries[i],220,y+4,17,'#e2d2c1');y+=48}txt('↑ / ↓ — прокрутка     J / ESC — закрыть',640,625,14,'#bba99a','center')}
+function drawCredits(){rect(0,0,W,H,'#100d15');panel(180,130,920,450,'#201a24','#987d69');txt('ПРОДОЛЖЕНИЕ СЛЕДУЕТ',640,245,30,'#f1dfca','center');wrapText('Это последняя глава из событий, которые сейчас внесены в игру. У вашей истории нет обязательного финала — новые главы можно добавлять дальше.',640,315,750,31,20,'#d5c3b1','center');txt('Сохранение останется доступно в главном меню.',640,430,17,'#bea995','center');button(450,485,380,54,'В ГЛАВНОЕ МЕНЮ',()=>state.mode='title',true)}
+
+function render(){uiButtons=[];ctx.clearRect(0,0,W,H);
+ if(state.mode==='title'){drawTitle();return}
+ if(state.mode==='chapterSelect'){drawChapterSelect();return}
+ if(state.mode==='chapterIntro'){drawChapterIntro();return}
+ if(state.mode==='entering'){drawScene();for(const p of players)drawPlayer(p);drawHud();panel(370,88,540,65,'#17131bd9','#987e68');txt('Два человека возвращаются домой после долгого дня…',640,128,19,'#f0dfcc','center');return}
+ if(state.mode==='dialogue'){drawDialogue();return}
+ if(state.mode==='app'){drawPhone();return}
+ if(state.mode==='canon'){drawCanon();return}
+ if(state.mode==='meetStart'){drawMeetStart();return}
+ if(state.mode==='chapterComplete'){drawComplete();return}
+ if(state.mode==='pause'){drawPause();return}
+ if(state.mode==='journal'){drawJournal();return}
+ if(state.mode==='credits'){drawCredits();return}
+ drawScene();drawHotspots();for(const p of players)drawPlayer(p);drawHud();drawProgress();
+ if(state.chapter===0&&state.mode==='play'){
+  panel(42,95,380,82,'#17131bbd','#967e6d');txt('Женя',65,123,15,'#dfbf91');txt('«Как надоели эти все люди…»',65,154,21,'#f0dfcc');panel(858,95,380,82,'#17131bbd','#967e6d');txt('Катя',881,123,15,'#dfbf91');txt('«Я не верю, что можно найти',881,151,18,'#f0dfcc');txt('своего человека…»',881,174,18,'#f0dfcc');panel(450,620,380,70,'#17131bd9','#987e68');txt('Подойдите к кровати и нажмите',640,646,15,'#f0e0ce','center');txt('E (Женя) или ENTER (Катя)',640,672,15,'#e4c18c','center');
+ }
+}
+function update(dt){if(state.mode==='entering'){let done=true;for(const p of players){p.dir='up';if(p.y>540){p.y=Math.max(540,p.y-190*dt);p.walk+=dt*8;done=false}}if(done){state.mode='play';setToast('31 октября 2025 года. Каждый остаётся в своей квартире.')}}
+ if(state.mode==='play'){
+ if(state.chapter===0){if(keys.w)movePlayer(players[0],0,-1,dt);if(keys.s)movePlayer(players[0],0,1,dt);if(keys.a)movePlayer(players[0],-1,0,dt);if(keys.d)movePlayer(players[0],1,0,dt);if(keys.arrowup)movePlayer(players[1],0,-1,dt);if(keys.arrowdown)movePlayer(players[1],0,1,dt);if(keys.arrowleft)movePlayer(players[1],-1,0,dt);if(keys.arrowright)movePlayer(players[1],1,0,dt)}
+ else {if(keys.w)movePlayer(players[0],0,-1,dt);if(keys.s)movePlayer(players[0],0,1,dt);if(keys.a)movePlayer(players[0],-1,0,dt);if(keys.d)movePlayer(players[0],1,0,dt);if(keys.arrowup)movePlayer(players[1],0,-1,dt);if(keys.arrowdown)movePlayer(players[1],0,1,dt);if(keys.arrowleft)movePlayer(players[1],-1,0,dt);if(keys.arrowright)movePlayer(players[1],1,0,dt)}
+ }
+ if(state.toastTime>0)state.toastTime-=dt;
+ if(state.mode==='play'&&performance.now()-state.lastSave>12000)save();
+}
+function loop(now){let dt=Math.min(.04,(now-lastTime)/1000||0);lastTime=now;update(dt);render();requestAnimationFrame(loop)}
+// Initial journal contains only verified chapter labels after the player reaches them.
+requestAnimationFrame(loop);
+})();
+</script>
+</body>
+</html>
