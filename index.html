@@ -126,15 +126,15 @@ function startDialogue(lines,returnMode='play'){state.dialogue=lines.map((s,i)=>
 function advanceDialogue(){state.dialogueIndex++;if(state.dialogueIndex>=state.dialogue.length){state.mode=state.returnMode;state.dialogue=[];if(state._completeAfterDialogue){state._completeAfterDialogue=false;completeChapter()}}}
 function finishStage(stage){state.stage++;save();startDialogue(stage.lines,'play');if(state.stage>=stageData[state.chapter].length)state._completeAfterDialogue=true;}
 function bounds(p){if(state.chapter===0){return p.id==='j'?{minX:38,maxX:615,minY:220,maxY:675}:{minX:665,maxX:1242,minY:220,maxY:675}}return{minX:34,maxX:1246,minY:180,maxY:682}}
-function obstaclesForChapter(){
+function obstaclesForChapter(p){
  const ch=state.chapter;
- // Prologue furniture collision map. Coordinates match the two apartment drawings.
+ // Prologue furniture collision map. The map is selected for the player being moved.
  if(ch===0){
-  if(players[0].id==='j'){
+  if(p.id==='j'){
    return [
     {x:382,y:55,w:218,h:396},       // bed
-    {x:54,y:215,w:205,h:206},       // wardrobe
-    {x:49,y:408,w:220,h:172},       // computer desk and chair
+    {x:450,y:475,w:170,h:180},      // rotated wardrobe against the right wall
+    {x:48,y:526,w:210,h:144},       // bottom-wall computer desk and chair
     {x:48,y:43,w:188,h:104}         // window sill / wall area
    ];
   }
@@ -154,7 +154,7 @@ function obstaclesForChapter(){
 function canMoveTo(nx,ny,p){
  const b=bounds(p);
  if(nx<b.minX||nx>b.maxX||ny<b.minY||ny>b.maxY)return false;
- for(const o of obstaclesForChapter()){
+ for(const o of obstaclesForChapter(p)){
   // Circle-like player footprint against expanded furniture rectangles.
   const padX=16,padY=13;
   if(nx>o.x-padX&&nx<o.x+o.w+padX&&ny>o.y-padY&&ny<o.y+o.h+padY)return false;
@@ -260,13 +260,25 @@ function drawJenyaApartment(){
  drawBed(382,55,218,396,'#6d596e');
  drawBedside(315,83,false);
  rect(324,91,45,36,'#292632');rect(330,97,32,23,'#d7b780');
- // Wardrobe moved to the former computer-desk position (upper-left).
- drawWardrobe(54,215,205,206,false);
- // Computer desk moved to the former wardrobe position (lower-left).
- rect(49,408,220,15,'#4e3b39');rect(56,423,206,75,'#76584a');
- rect(69,433,92,54,'#2b2c37');rect(75,439,80,42,'#74818a');
- rect(181,437,60,45,'#a17a5b');rect(192,444,37,29,'#d3b18a');
- rect(115,499,105,14,'#48353a');rect(128,513,18,67,'#3e3035');rect(194,513,18,67,'#3e3035');
+ // Wardrobe rotated toward the right wall and placed almost flush against it.
+ ctx.save();ctx.translate(535,565);ctx.rotate(Math.PI/2);drawWardrobe(-90,-85,180,170,false);ctx.restore();
+ // Computer workstation moved down to the bottom wall, leaving the doorway clear.
+ const deskPulse=.5+.5*Math.sin(performance.now()/520);
+ const deskGlow=ctx.createRadialGradient(124,552,4,124,552,112);
+ deskGlow.addColorStop(0,'#83b6ca2b');deskGlow.addColorStop(1,'#83b6ca00');
+ ctx.fillStyle=deskGlow;ctx.fillRect(12,462,245,206);
+ // Chair, desk frame and tabletop.
+ rect(126,620,58,14,'#47343a');rect(131,632,48,34,'#5d4844');rect(139,662,9,10,'#3e3035');rect(163,662,9,10,'#3e3035');
+ rect(43,561,222,15,'#4e3b39');rect(50,576,208,51,'#76584a');rect(58,582,192,36,'#8a6855');
+ rect(64,625,13,45,'#3e3035');rect(237,625,13,45,'#3e3035');
+ // Monitor with a softly breathing blue screen glow.
+ rect(78,522,94,54,'#292a36');rect(84,528,82,42,'#748b98');
+ rect(91,535,68,5,'#d3d9d0');rect(91,545,48,3,'#596c7a');rect(91,552,57,3,'#596c7a');
+ rect(91+Math.floor(deskPulse*34),560,4,4,'#f0d7a4');
+ rect(116,576,18,7,'#48353a');rect(101,583,48,5,'#46363a');
+ // Keyboard, mouse and a small stack of notebooks.
+ rect(177,585,49,10,'#302b32');for(let i=0;i<8;i++)rect(181+i*5,588,3,3,'#a9a09a');
+ rect(231,583,15,12,'#d1b18a');rect(54,584,23,26,'#9b7158');rect(57,580,23,5,'#d0ad85');
  // Rug and personal details remain in the central passage.
  rect(276,365,86,170,'#8e6e65');rect(284,373,70,154,'#b18c79');
  for(let i=0;i<5;i++)line(291+i*13,381,291+i*13,519,'#ead2b31c',2);
