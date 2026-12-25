@@ -46,7 +46,7 @@ const chapters=[
  {title:'Декабрь. Непростой день',date:'2 декабря 2026',place:'Квартира',scene:'kitchen',intro:'Во время уборки плиты Женя оказывается вовлечён в историю с мошенниками и доступом к iPhone. Это событие становится частью вашей общей хронологии.'}
 ];
 const storyLog=[];
-let state={mode:'title',chapter:0,stage:0,maxUnlocked:0,dialogue:[],dialogueIndex:0,returnMode:'play',toast:'',toastTime:0,phone:{jSkips:0,kSkips:0,kFoundJenya:false,jInboxOpen:false,jLiked:false,kLiked:false,kCanon:false},lastSave:0,pausedFrom:'play',journalScroll:0};
+let state={mode:'title',chapter:0,stage:0,maxUnlocked:0,dialogue:[],dialogueIndex:0,returnMode:'play',toast:'',toastTime:0,phone:{jSkips:0,jGold:false,jLiked:false,kLiked:false,kCanon:false},lastSave:0,pausedFrom:'play',journalScroll:0};
 let players=[
  {id:'j',name:'Женя',x:245,y:535,dir:'down',walk:0,sleep:false,zone:0},
  {id:'k',name:'Катя',x:1035,y:535,dir:'down',walk:0,sleep:false,zone:1}
@@ -116,7 +116,7 @@ let hasSave=loadSave();
 function save(){try{localStorage.setItem(SAVE_KEY,JSON.stringify({maxUnlocked:state.maxUnlocked,chapter:state.chapter,stage:state.stage,log:storyLog.slice(-60)}));state.lastSave=performance.now();hasSave=true;storedStage=state.stage}catch(e){}}
 function setToast(t){state.toast=t;state.toastTime=2.2}
 function addLog(t){storyLog.push(t);if(storyLog.length>80)storyLog.shift();save()}
-function startChapter(n,resume=false){state.chapter=n;state.stage=resume?storedStage:0;storedStage=0;state.maxUnlocked=Math.max(state.maxUnlocked,n);state.mode='chapterIntro';state.dialogue=[];state.phone={jSkips:0,kSkips:0,kFoundJenya:false,jInboxOpen:false,jLiked:false,kLiked:false,kCanon:false};players[0].sleep=false;players[1].sleep=false;
+function startChapter(n,resume=false){state.chapter=n;state.stage=resume?storedStage:0;storedStage=0;state.maxUnlocked=Math.max(state.maxUnlocked,n);state.mode='chapterIntro';state.dialogue=[];state.phone={jSkips:0,jGold:false,jLiked:false,kLiked:false,kCanon:false};players[0].sleep=false;players[1].sleep=false;
  if(n===0){players=[{id:'j',name:'Женя',x:320,y:720,dir:'up',walk:0,sleep:false,zone:0},{id:'k',name:'Катя',x:960,y:720,dir:'up',walk:0,sleep:false,zone:1}];}
  else {players=[{id:'j',name:'Женя',x:sharedStart[0].x,y:sharedStart[0].y,dir:'down',walk:0,sleep:false,zone:-1},{id:'k',name:'Катя',x:sharedStart[1].x,y:sharedStart[1].y,dir:'down',walk:0,sleep:false,zone:-1}];}
  save();}
@@ -126,105 +126,16 @@ function startDialogue(lines,returnMode='play'){state.dialogue=lines.map((s,i)=>
 function advanceDialogue(){state.dialogueIndex++;if(state.dialogueIndex>=state.dialogue.length){state.mode=state.returnMode;state.dialogue=[];if(state._completeAfterDialogue){state._completeAfterDialogue=false;completeChapter()}}}
 function finishStage(stage){state.stage++;save();startDialogue(stage.lines,'play');if(state.stage>=stageData[state.chapter].length)state._completeAfterDialogue=true;}
 function bounds(p){if(state.chapter===0){return p.id==='j'?{minX:38,maxX:615,minY:220,maxY:675}:{minX:665,maxX:1242,minY:220,maxY:675}}return{minX:34,maxX:1246,minY:180,maxY:682}}
-function obstaclesForChapter(p){
- const ch=state.chapter;
- // Prologue furniture collision map. The map is selected for the player being moved.
- if(ch===0){
-  if(p.id==='j'){
-   return [
-    {x:382,y:55,w:218,h:396},       // bed
-    {x:450,y:475,w:170,h:180},      // rotated wardrobe against the right wall
-    {x:48,y:551,w:210,h:144},       // bottom-wall computer desk and chair
-    {x:48,y:43,w:188,h:104}         // window sill / wall area
-   ];
-  }
-  return [
-   {x:675,y:177,w:190,h:224},       // bed
-   {x:670,y:462,w:172,h:196},       // wardrobe
-   {x:1015,y:66,w:218,h:136},       // computer desk and chair
-   {x:944,y:560,w:308,h:116},       // lower kitchen cabinets
-   {x:1202,y:210,w:48,h:350}        // right-side kitchen counter
-  ];
- }
- if(ch===1)return[{x:0,y:0,w:1280,h:120},{x:0,y:120,w:180,h:160},{x:1100,y:120,w:180,h:160}];
- if(ch===4)return[{x:420,y:120,w:440,h:100}];
- if(ch===6)return[{x:0,y:0,w:1280,h:160}];
- return[];
-}
-function canMoveTo(nx,ny,p){
- const b=bounds(p);
- if(nx<b.minX||nx>b.maxX||ny<b.minY||ny>b.maxY)return false;
- for(const o of obstaclesForChapter(p)){
-  // Circle-like player footprint against expanded furniture rectangles.
-  const padX=16,padY=13;
-  if(nx>o.x-padX&&nx<o.x+o.w+padX&&ny>o.y-padY&&ny<o.y+o.h+padY)return false;
- }
- return true;
-}
+function obstaclesForChapter(){const ch=state.chapter;if(ch===0)return[[438,206,164,196],[388,216,40,52],[560,436,80,172],[76,620,208,84],[680,206,152,196],[656,480,96,152],[1064,192,176,84],[1112,290,48,44],[940,620,336,76],[1204,372,72,248]].map(([x,y,w,h])=>({x,y,w,h}));if(ch===1)return[{x:0,y:0,w:1280,h:120},{x:0,y:120,w:180,h:160},{x:1100,y:120,w:180,h:160}];if(ch===4)return[{x:420,y:120,w:440,h:100}];if(ch===6)return[{x:0,y:0,w:1280,h:160}];return[]}
+function canMoveTo(nx,ny,p){const b=bounds(p);if(nx<b.minX||nx>b.maxX||ny<b.minY||ny>b.maxY)return false;for(const o of obstaclesForChapter()){if(nx>o.x-22&&nx<o.x+o.w+22&&ny>o.y-18&&ny<o.y+o.h+18)return false}return true}
 function movePlayer(p,dx,dy,dt){if(p.sleep||state.mode!=='play')return;let speed=210,mag=Math.hypot(dx,dy)||1;dx=dx/mag*speed*dt;dy=dy/mag*speed*dt;let nx=p.x+dx,ny=p.y+dy;if(canMoveTo(nx,p.y,p))p.x=nx;if(canMoveTo(p.x,ny,p))p.y=ny;if(Math.abs(dx)+Math.abs(dy)>.05){p.walk+=dt*10;if(Math.abs(dx)>Math.abs(dy))p.dir=dx<0?'left':'right';else p.dir=dy<0?'up':'down'}}
 function interact(p){if(state.mode==='app'){return}if(state.mode!=='play')return;
- if(state.chapter===0){
-  // Interaction points are placed at the open side of each bed, outside its collision box.
-  const bedApproach=p.id==='j'?{x:350,y:315}:{x:890,y:285};
-  if(dist(p,bedApproach)<115){
-   p.sleepAt=p.id==='j'?{x:491,y:180}:{x:770,y:305};
-   p.x=p.sleepAt.x;p.y=p.sleepAt.y;
-   p.sleep=true;setToast(p.name+' лёг(ла) спать');
-   if(players.every(q=>q.sleep)){state.mode='sleepTransition';state.sleepTransitionTime=1.8;setToast('Вы засыпаете…')}
-  }else setToast('Подойди к свободному краю кровати');
-  return;
- }
+ if(state.chapter===0){const bed=p.id==='j'?{x:520,y:290}:{x:756,y:290};if(dist(p,bed)<125){p.sleep=true;setToast(p.name+' лёг(ла) спать');if(players.every(q=>q.sleep)){state.mode='app';setToast('На телефонах открывается Дайвинчик')}}else setToast('Подойди ближе к кровати');return;}
  const stages=stageData[state.chapter]||[];const wanted=stages[state.stage];if(!wanted){completeChapter();return}const target={x:wanted.x,y:wanted.y};if(dist(p,target)<105){finishStage(wanted)}else{setToast('Подойди ближе: '+wanted.label)}}
-function appAction(key){
- const ph=state.phone;
- // Jenya endlessly scrolls and never encounters Katya in the ordinary feed.
- if(key==='s'){
-  ph.jSkips++;
-  const comments=['Не мой человек. Листаем дальше.','Кажется, мы совсем разные.','Пока ничего особенного…','Следующая анкета!'];
-  setToast('Женя листает анкету №'+(ph.jSkips+1)+'. '+comments[(ph.jSkips-1)%comments.length]);
-  return;
- }
- // Katya scrolls through twelve profiles; the next card is Jenya.
- if(key==='arrowdown'&&!ph.kFoundJenya&&!ph.kLiked){
-  ph.kSkips++;
-  if(ph.kSkips>=12){
-   ph.kSkips=12;ph.kFoundJenya=true;
-   setToast('Катя пролистала 12 анкет. Следующий профиль — Женя ♥');
-  }else{
-   setToast('Катя пролистала анкету '+ph.kSkips+' из 12');
-  }
-  return;
- }
- // The canon joke is only triggered when Katya is already viewing Jenya's card.
- if(key==='arrowdown'&&ph.kFoundJenya&&!ph.kLiked){ph.kCanon=true;state.mode='canon';return}
- if(key==='arrowup'&&ph.kFoundJenya&&!ph.kLiked){
-  ph.kLiked=true;
-  setToast('Катя нашла Женю и поставила лайк ♥');
-  checkMutual();
-  return;
- }
- if(key==='arrowup'&&!ph.kFoundJenya&&!ph.kLiked){
-  setToast('Пока листаем анкеты вниз — Женя ещё не появился.');
-  return;
- }
- // Katya's like arrives separately; Jenya must open it, then answer.
- if(key==='a'){
-  if(ph.kLiked&&!ph.jLiked){
-   ph.jInboxOpen=true;
-   setToast('Входящий лайк от Кати. Открой её анкету ♥');
-  }else if(!ph.kLiked)setToast('Пока нет входящих лайков.');
-  return;
- }
- if(key==='w'){
-  if(ph.jInboxOpen&&!ph.jLiked){
-   ph.jLiked=true;ph.jInboxOpen=false;
-   setToast('Женя ответил Кате взаимным лайком ♥');
-   checkMutual();
-  }else if(ph.kLiked&&!ph.jLiked)setToast('Нажми A, чтобы открыть анкету Кати.');
-  else setToast('В ленте пока нет анкеты, которую можно лайкнуть.');
-  return;
- }
-}
+function appAction(key){const ph=state.phone;if(key==='s'&&!ph.jGold){ph.jSkips++;if(ph.jSkips>=3){ph.jGold=true;setToast('Появилась золотая анкета Кати.');}else setToast('Женя листает анкеты дальше…');return}
+ if(key==='w'){if(ph.jGold&&!ph.jLiked){ph.jLiked=true;setToast('Женя поставил Кате лайк ♥');checkMutual();}else if(!ph.jGold)setToast('Пока листаем анкеты клавишей S');return}
+ if(key==='arrowdown'&&!ph.kLiked){ph.kCanon=true;state.mode='canon';return}
+ if(key==='arrowup'&&!ph.kLiked){ph.kLiked=true;setToast('Катя поставила Жене лайк ♥');checkMutual();return}}
 function checkMutual(){if(state.phone.jLiked&&state.phone.kLiked){state.mode='meetStart';save()}}
 function beginPlay(){if(state.chapter===0){state.mode='entering';setToast('Оба возвращаются домой после долгого дня…')}else state.mode='play';}
 function actionKey(k){if(state.mode==='title'){if(k==='enter'||k===' ')startChapter(hasSave?state.chapter:0,hasSave);if(k==='c')state.mode='chapterSelect';return}
@@ -237,7 +148,7 @@ function actionKey(k){if(state.mode==='title'){if(k==='enter'||k===' ')startChap
  if(state.mode==='credits'){if(k==='enter'||k===' '){state.mode='title';return}}
  if(state.mode==='journal'){if(k==='escape'||k==='j'){state.mode='play';return}if(k==='arrowdown')state.journalScroll++;if(k==='arrowup')state.journalScroll=Math.max(0,state.journalScroll-1);return}
  if(state.mode==='pause'){if(k==='escape'||k==='enter'){state.mode=state.pausedFrom;return}return}
- if(state.mode==='app'){if(k==='s'||k==='w'||k==='a'||k==='arrowdown'||k==='arrowup')appAction(k);return}
+ if(state.mode==='app'){if(k==='s'||k==='w'||k==='arrowdown'||k==='arrowup')appAction(k);return}
  if(state.mode==='play'){
   if(k==='escape'){state.pausedFrom='play';state.mode='pause';return}
   if(k==='j'){state.mode='journal';state.journalScroll=0;return}
@@ -275,51 +186,8 @@ function panel(x,y,w,h,fill='#201b24',stroke='#8d7362'){rect(x,y,w,h,fill);rect(
 function button(x,y,w,h,label,cb,primary=false){const hot=pointer.x>=x&&pointer.x<=x+w&&pointer.y>=y&&pointer.y<=y+h;rect(x,y,w,h,hot?(primary?'#b87983':'#59464a'):(primary?'#885d68':'#393038'));line(x,y,x+w,y,primary?'#e4b7aa':'#806b60',2);line(x,y+h,x+w,y+h,'#17131a',2);txt(label,x+w/2,y+h/2+7,17,'#fff0dd','center');uiButtons.push({x,y,w,h,cb})}
 let pointer={x:-99,y:-99};canvas.addEventListener('pointermove',e=>{const r=canvas.getBoundingClientRect();pointer.x=(e.clientX-r.left)*W/r.width;pointer.y=(e.clientY-r.top)*H/r.height});canvas.addEventListener('pointerdown',e=>{const r=canvas.getBoundingClientRect(),px=(e.clientX-r.left)*W/r.width,py=(e.clientY-r.top)*H/r.height;for(let i=uiButtons.length-1;i>=0;i--){const b=uiButtons[i];if(px>=b.x&&px<=b.x+b.w&&py>=b.y&&py<=b.y+b.h){b.cb();return}}});
 function tileFloor(x,y,w,h,base,seed=1,step=48){rect(x,y,w,h,base);for(let yy=y;yy<y+h;yy+=step){for(let xx=x;xx<x+w;xx+=step){let v=rnd(seed+xx*.1+yy*.31);rect(xx,yy,w>step?step-2:w,step-2,v>.5?'#ffffff08':'#00000009');line(xx,yy,xx+step-2,yy,'#20171a22',1);line(xx,yy,xx,yy+step-2,'#20171a22',1);}}}
-function drawWoodFloor(x,y,w,h,base,seed=1,boardH=34){
- rect(x,y,w,h,base);
- let row=0;
- for(let yy=y;yy<y+h;yy+=boardH,row++){
-  const hh=Math.min(boardH,h-(yy-y)),offset=(row%2)*37;
-  rect(x,yy,w,hh-1,row%2?'#ffffff05':'#00000006');
-  line(x,yy,x+w,yy,'#2b1d1b55',1);
-  for(let xx=x-offset;xx<x+w;xx+=118){
-   const sx=Math.max(x,xx),ex=Math.min(x+w,xx+118);
-   if(ex>sx){
-    line(sx,yy, sx,yy+hh-1,'#2b1d1b66',1);
-    line(sx+7,yy+8,Math.min(ex-8,sx+68),yy+8,'#ffffff0a',1);
-    if(rnd(seed+row*19+xx)>.62)line(sx+18,yy+19,Math.min(ex-9,sx+83),yy+19,'#2b1d1b18',1);
-   }
-  }
-  for(let k=0;k<4;k++){
-   const gx=x+12+rnd(seed+row*7+k*13)*(w-24),gy=yy+5+rnd(seed+row*5+k*17)*Math.max(1,hh-10);
-   rect(gx,gy,Math.min(18,x+w-gx),1,'#ffffff09');
-  }
- }
- line(x,y+h-1,x+w,y+h-1,'#20171555',1);
-}
-function drawSoftGlow(x,y,r,color){
- const g=ctx.createRadialGradient(x,y,2,x,y,r);
- g.addColorStop(0,color);g.addColorStop(1,'#00000000');
- ctx.fillStyle=g;ctx.fillRect(x-r,y-r,r*2,r*2);
-}
 function drawWindow(x,y,w,h,sky='#374456'){rect(x,y,w,h,'#332a30');rect(x+6,y+6,w-12,h-12,sky);for(let i=0;i<10;i++){let sx=x+10+rnd(i+3)*Math.max(1,w-20),sy=y+10+rnd(i+8)*Math.max(1,h-20);rect(sx,sy,3,3,'#e6c78d99')}line(x+w/2,y+5,x+w/2,y+h-5,'#b69b85',4);line(x+5,y+h/2,x+w-5,y+h/2,'#b69b85',4)}
-function drawBed(x,y,w=170,h=205,blanket='#8e646e'){
- rect(x+9,y+12,w,h,'#17131966');
- rect(x,y,w,h,'#47343a');rect(x+4,y+4,w-8,h-8,'#2e252c');
- rect(x+8,y+8,w-16,h-16,blanket);
- rect(x+14,y+14,w-28,56,'#c7aea0');
- rect(x+17,y+17,(w-39)/2,48,'#f2e5d7');rect(x+w/2+2,y+17,(w-39)/2,48,'#e4d3c7');
- line(x+20,y+68,x+w-20,y+68,'#f7e8da66',2);
- rect(x+12,y+80,w-24,h-94,'#73515c');
- rect(x+15,y+83,w-30,h-101,'#8a6670');
- for(let i=0;i<6;i++){
-  const xx=x+22+i* Math.max(12,(w-44)/6);
-  line(xx,y+90,xx,y+h-23,'#ffffff14',2);
-  line(xx+4,y+96,xx+4,y+h-30,'#33252d20',1);
- }
- line(x+14,y+h-18,x+w-14,y+h-18,'#d9b8b866',2);
- rect(x+w-24,y+92,5,Math.min(38,h-110),'#d0a6a044');
-}
+function drawBed(x,y,w=170,h=205,blanket='#8e646e'){rect(x+7,y+9,w,h,'#17131955');rect(x,y,w,h,'#47343a');rect(x+7,y+7,w-14,h-14,blanket);rect(x+14,y+14,w-28,56,'#ead9c7');rect(x+20,y+19,(w-45)/2,42,'#f2e5d7');rect(x+w/2+3,y+19,(w-45)/2,42,'#d7c3b9');rect(x+12,y+80,w-24,h-94,'#73515c');for(let i=0;i<6;i++)line(x+22+i*23,y+84,x+22+i*23,y+h-22,'#ffffff12',2);}
 function drawDesk(x,y){rect(x+5,y+7,150,64,'#20171a55');rect(x,y,150,58,'#593f35');rect(x+8,y+7,134,42,'#a37b5d');rect(x+25,y+20,42,26,'#282630');rect(x+28,y+23,36,19,'#9b8b85');rect(x+91,y+20,25,24,'#e2d3bb');}
 function drawPlant(x,y){rect(x-10,y+16,28,21,'#704d3f');rect(x-7,y+13,22,6,'#ad7f5e');for(let i=0;i<7;i++){let a=i* Math.PI*2/7;rect(x+Math.cos(a)*12-4,y+Math.sin(a)*11-10,9,15,i%2?'#63846a':'#78936c')}}
 function drawSofa(x,y,color='#81706e'){rect(x+4,y+7,190,82,'#1b141855');rect(x,y,190,78,'#43363b');rect(x+7,y+7,176,64,color);rect(x+14,y+13,73,50,'#ffffff12');rect(x+101,y+13,73,50,'#00000012');rect(x+13,y+72,18,8,'#3b2c2d');rect(x+160,y+72,18,8,'#3b2c2d')}
@@ -328,120 +196,61 @@ function drawApartment(x,y,w,h,variant=0){const wall=variant?'#594b50':'#514449'
  const tm=performance.now()/1000;rect(x+w/2-28,y+170,78,50,'#2b252b');rect(x+w/2-23,y+175,68,38,'#4e5960');rect(x+w/2-20,y+178,62,31,tm%1>.5?'#6d7775':'#626e70');rect(x+w/2-18+Math.sin(tm*2)*8,y+183,18,4,'#d2b88b');rect(x+w/2-13,y+223,46,5,'#34272a');rect(x+255,y+275,10,37,'#493538');rect(x+243,y+266,34,13,'#d6a76f');let glow=ctx.createRadialGradient(x+260,y+275,2,x+260,y+275,100);glow.addColorStop(0,'#ffd38b1c');glow.addColorStop(1,'#ffd38b00');ctx.fillStyle=glow;ctx.fillRect(x+160,y+175,200,200);
  // Front door at the lower edge of each apartment.
  rect(x+w/2-44,y+h-28,88,28,'#33252a');rect(x+w/2-38,y+h-26,76,26,'#80583f');rect(x+w/2-30,y+h-22,60,19,'#9b7152');rect(x+w/2+24,y+h-15,4,4,'#e1bd7b');}
-function drawWardrobe(x,y,w,h,light=false){
- const wood=light?'#f0e9df':'#493d46',inside=light?'#b8a99d':'#2e2a35';
- rect(x+5,y+7,w,h,'#17131a55');rect(x,y,w,h,wood);rect(x+7,y+7,w-14,h-14,inside);
- const mid=x+w/2;
- line(mid,y+8,mid,y+h-8,light?'#d1c6bb':'#77636b',3);
- rect(x+13,y+15,w-26,5,light?'#d7cabe':'#76616a');
- for(let i=0;i<4;i++){const cx=x+20+i* Math.max(15,(w-45)/4);rect(cx,y+31,8,Math.max(28,h*.28),['#a66f75','#74849a','#b79a71','#657b70'][i]);}
- rect(x+13,y+h-40,w-26,23,light?'#e4dbd1':'#39343e');
- rect(x+Math.floor(w*.43),y+h*.52,5,13,light?'#a18d7b':'#c3a17d');
-}
-function drawBedside(x,y,light=false){
- rect(x+4,y+5,64,58,'#100d1255');rect(x,y,64,54,light?'#b58b69':'#4b3940');
- rect(x+5,y+5,54,42,light?'#d5b18a':'#76574f');rect(x+11,y+10,42,25,light?'#eee0ca':'#9b7a69');
- rect(x+44,y+19,5,5,'#e9c27f');
-}
-function drawJenyaApartment(){
- // Женина квартира: тёмно-синие стены, тёмный деревянный пол.
- rect(0,0,640,720,'#171c2a');
- rect(10,10,620,165,'#29364b');
- rect(18,18,604,145,'#34445a');
- drawWoodFloor(10,175,620,535,'#60483f',22,36);
- rect(10,171,620,8,'#3f3338');rect(10,171,620,2,'#9b806f');
- drawSoftGlow(145,230,220,'#89b9df24');
- drawSoftGlow(350,205,145,'#efc27b1a');
- // Window and cool evening glow.
- drawWindow(48,43,188,94,'#26384d');
- rect(48,139,188,8,'#5d4b4a');rect(61,148,160,5,'#9b7660');
- // Bed length reduced by 30% (height 566 -> 396 px), keeping its head near the top wall.
- rect(367,57,246,411,'#15141c55');
- drawBed(382,55,218,396,'#6d596e');
- drawBedside(315,83,false);
- rect(324,91,45,36,'#292632');rect(330,97,32,23,'#d7b780');
- // Wardrobe rotated toward the right wall and placed almost flush against it.
- ctx.save();ctx.translate(535,565);ctx.rotate(Math.PI/2);drawWardrobe(-90,-85,180,170,false);ctx.restore();
- // Computer workstation moved down to the bottom wall, leaving the doorway clear.
- const deskPulse=.5+.5*Math.sin(performance.now()/520);
- const deskGlow=ctx.createRadialGradient(124,577,4,124,577,112);
- deskGlow.addColorStop(0,'#83b6ca2b');deskGlow.addColorStop(1,'#83b6ca00');
- ctx.fillStyle=deskGlow;ctx.fillRect(12,487,245,206);
- // Chair, desk frame and tabletop.
- rect(126,645,58,14,'#47343a');rect(131,657,48,34,'#5d4844');rect(139,687,9,10,'#3e3035');rect(163,687,9,10,'#3e3035');
- rect(43,586,222,15,'#4e3b39');rect(50,601,208,51,'#76584a');rect(58,607,192,36,'#8a6855');
- rect(64,650,13,45,'#3e3035');rect(237,650,13,45,'#3e3035');
- // Monitor with a softly breathing blue screen glow.
- rect(78,547,94,54,'#292a36');rect(84,553,82,42,'#748b98');
- rect(91,560,68,5,'#d3d9d0');rect(91,570,48,3,'#596c7a');rect(91,577,57,3,'#596c7a');
- rect(91+Math.floor(deskPulse*34),585,4,4,'#f0d7a4');
- rect(116,601,18,7,'#48353a');rect(101,608,48,5,'#46363a');
- // Keyboard, mouse and a small stack of notebooks.
- rect(177,610,49,10,'#302b32');for(let i=0;i<8;i++)rect(181+i*5,613,3,3,'#a9a09a');
- rect(231,608,15,12,'#d1b18a');rect(54,609,23,26,'#9b7158');rect(57,605,23,5,'#d0ad85');
- // Rug and personal details remain in the central passage.
- rect(276,365,86,170,'#8e6e65');rect(284,373,70,154,'#b18c79');
- for(let i=0;i<5;i++)line(291+i*13,381,291+i*13,519,'#ead2b31c',2);
- drawPlant(287,193);
- rect(28,352,14,52,'#87694f');rect(23,343,24,12,'#d5b27d');
- // Entry door at the bottom, aligned to the approach from the starting position.
- rect(270,684,100,26,'#2b222b');rect(277,687,86,23,'#78533f');rect(348,695,5,5,'#e8c27d');
-}
-function drawKatyaApartment(){
- // Катина квартира: молочные стены, светло-коричневый пол, светлый уютный интерьер.
- rect(640,0,640,720,'#e7ded1');
- rect(650,10,620,165,'#eee7dc');
- drawWoodFloor(650,175,620,535,'#ad805e',44,36);
- rect(650,171,620,8,'#8a6855');rect(650,171,620,2,'#e9d7c3');
- drawSoftGlow(760,230,205,'#b8d3df25');
- drawSoftGlow(1168,245,185,'#f6d69a2b');
- // Window above the sleeping area.
- drawWindow(676,39,169,94,'#738694');
- rect(676,135,169,8,'#9b755d');
- // Bed upper-left, as in the original room description.
- drawBed(675,177,190,224,'#9c7587');
- drawBedside(868,190,true);
- rect(874,196,42,32,'#d2b18c');rect(881,202,26,19,'#fff0d9');
- // A small framed print on the warm wall, with a quiet evening landscape.
- rect(905,48,76,88,'#9d8269');rect(911,54,64,76,'#e8dccb');
- rect(917,60,52,64,'#82959a');rect(917,96,52,28,'#c2a27d');
- rect(921,89,13,9,'#e9d8bd');rect(938,80,10,14,'#5d6e70');rect(952,91,13,8,'#e6c6a0');
- // White wardrobe with visible clothes in the lower-left corner.
- drawWardrobe(670,462,172,196,true);
- rect(683,666,145,8,'#c8b9aa');
- // Computer desk upper-right: monitor, keyboard, chair and desk lamp.
- drawSoftGlow(1197,136,135,'#f6d59a22');
- rect(1015,66,218,101,'#75533f');rect(1023,73,202,83,'#ba8b65');
- rect(1064,82,111,62,'#312a30');rect(1071,89,97,46,'#71818a');
- rect(1082,97,73,28,'#9aa9a6');rect(1106,145,28,8,'#453538');
- rect(1081,158,76,7,'#4e3934');rect(1090,165,10,37,'#58433a');rect(1140,165,10,37,'#58433a');
- rect(1183,89,28,42,'#e3cfb4');rect(1192,95,10,22,'#f1d39d');
- // Mini-kitchen runs along the lower and right-hand wall, reaching up toward the desk.
- rect(944,560,308,116,'#6e5143');rect(952,568,292,96,'#bc9878');
- rect(1000,582,90,64,'#dfd0bd');rect(1008,590,74,48,'#a7a4a0');
- rect(1101,582,125,64,'#81634f');rect(1107,588,112,52,'#d6b79a');
- rect(1202,210,48,350,'#725442');rect(1208,218,34,334,'#c49d7d');
- // Kitchen cabinets, sink, hob and small everyday details.
- rect(1165,232,36,64,'#e8ded1');rect(1170,238,26,52,'#b8c2c1');
- rect(1137,352,84,7,'#e5d8c8');rect(1144,361,70,44,'#735447');
- rect(1115,618,43,30,'#f0e5d8');rect(1124,625,25,16,'#9bafad');
- // A small rug and plant soften the center of the room.
- rect(876,350,196,132,'#b88979');rect(885,359,178,114,'#d2a99a');
- for(let i=0;i<6;i++)line(894+i*29,369,894+i*29,463,'#fff0dc26',2);
- drawPlant(899,252);
- // Entry door near the bottom-left side of the kitchen zone.
- rect(875,684,100,26,'#8d6249');rect(883,687,84,23,'#bd8c68');rect(946,695,5,5,'#f2d6a5');
-}
-function drawApartments(){
- rect(0,0,W,H,'#15131a');
- drawJenyaApartment();
- drawKatyaApartment();
- rect(634,0,12,H,'#1d171e');line(640,0,640,H,'#a18a78',2);
- rect(25,20,590,38,'#17131acb');rect(665,20,590,38,'#17131acb');
- txt('КВАРТИРА ЖЕНИ',45,47,17,'#e9c9a7');
- txt('КВАРТИРА КАТИ',685,47,17,'#6e5146');
- rect(0,0,W,H,'#08070b14');
-}
+// ===== Квартиры пролога: пиксель-арт 640×360, масштаб ×2 =====
+let aptCache=null;
+function buildApartments(){const cv=document.createElement('canvas');cv.width=640;cv.height=360;const g=cv.getContext('2d');
+const R=(x,y,w,h,c)=>{g.fillStyle=c;g.fillRect(x|0,y|0,w|0,h|0)};
+const speck=(x,y,w,h,n,cols)=>{for(let i=0;i<n;i++)R(x+rnd(i+x*3)*w,y+rnd(i*7+y)*h,1+(i%3==0),1,cols[i%cols.length])};
+const box=(x,y,w,h,top,side,d=10)=>{R(x+4,y+5,w+2,h,'#0d081033');R(x+2,y+3,w,h,'#0d081044');R(x-1,y-1,w+2,h+2,'#241a20');R(x,y,w,h-d,top);R(x,y+h-d,w,d,side);R(x,y,w,1,'#ffffff55');R(x,y,1,h-d,'#ffffff30');speck(x,y,w,h-d,w*h/45,['#ffffff14','#00000018'])};
+const floor=(x0,cols)=>{for(let y=78,r=0;y<352;y+=9,r++)for(let x=x0-(r*23%48);x<x0+320;x+=48){const a=Math.max(x,x0),w=Math.min(x+48,x0+320)-a;if(w<=0)continue;R(a,y,w,9,cols[(rnd(x+y*9)*cols.length)|0]);R(a,y,w,1,'#ffffff12');R(a,y+8,w,1,'#00000040');R(a,y,1,9,'#00000045');speck(a,y+2,w,5,7,['#00000025','#ffffff18'])}};
+const wall=(x0,base,hi,dk)=>{R(x0,0,320,78,base);for(let x=x0;x<x0+320;x+=16){R(x,0,1,70,hi);R(x+8,0,1,70,dk)}speck(x0,0,320,70,700,[hi,dk]);R(x0,0,320,6,dk);R(x0,70,320,8,dk);R(x0,70,320,2,hi);for(let i=0;i<10;i++)R(x0,78+i,320,1,`rgba(10,5,15,${.34-i*.033})`)};
+const win=(x,y,w,sky,glow)=>{R(x-4,y-4,w+8,52,'#2b1d22');R(x-2,y-2,w+4,48,'#a98a70');for(let i=0;i<44;i++)R(x,y+i,w,1,sky[(i/44*sky.length)|0]);speck(x,y,w,30,26,[glow]);for(let i=0;i<w;i+=9)R(x+i,y+44-6-rnd(i)*12,8,6+rnd(i)*12,'#1c2236');R(x+w/2-1,y,3,44,'#a98a70');R(x,y+20,w,2,'#a98a70');R(x-7,y+46,w+14,4,'#c6a684');
+ for(const s of[x-13,x+w+3]){R(s,y-6,11,60,'#6d4a5c');for(let i=2;i<11;i+=3){R(s+i,y-4,1,56,'#452c3d');R(s+i+1,y-4,1,56,'#8c6478')}}R(x-16,y-8,w+32,2,'#c9a66b')};
+const plant=(x,y)=>{R(x-7,y+9,18,5,'#0d081055');R(x-6,y,12,12,'#8d5a46');R(x-7,y,14,3,'#c08564');for(let i=0;i<34;i++){const a=rnd(i+x)*6.3,d=rnd(i+y)*11,px=x+Math.cos(a)*d,py=y-6+Math.sin(a)*d*.8;R(px-2,py,5,3,['#2f5d49','#4b8060','#74a36e'][i%3]);R(px-1,py,2,1,'#a9c98a')}};
+const rug=(x,y,w,h,a,b,c)=>{R(x,y,w,h,a);R(x+3,y+3,w-6,h-6,b);R(x+7,y+7,w-14,h-14,a);for(let j=y+11;j<y+h-10;j+=8)for(let i=x+11+(j%16?4:0);i<x+w-12;i+=8){R(i+1,j,2,4,c);R(i,j+1,4,2,c)}speck(x,y,w,h,w*h/22,['#ffffff1c','#00000022']);for(let j=y+2;j<y+h;j+=4){R(x-3,j,3,1,b);R(x+w,j,3,1,b)}};
+const bed=(x,y,w,h,wood,cov,fold,dk)=>{box(x,y,w,h,wood,dk,9);R(x-2,y-10,w+4,14,dk);R(x,y-9,w,3,wood);R(x+4,y+5,w-8,h-18,'#eee3d6');for(const p of[x+8,x+w/2+2]){R(p,y+9,w/2-10,19,'#bfae b0'.replace(' ',''));R(p+1,y+9,w/2-12,16,'#fbf3e8');R(p+5,y+13,w/2-20,1,'#d9c8c0')}
+ R(x+4,y+33,w-8,h-45,cov);R(x+4,y+33,w-8,9,fold);R(x+4,y+42,w-8,2,'#00000040');for(let j=y+50;j<y+h-14;j+=12)for(let i=x+8+(j%24?6:0);i<x+w-12;i+=12){R(i,j,4,1,'#ffffff2a');R(i+1,j+1,4,1,'#00000028')}
+ for(let k=0;k<5;k++){const fx=x+14+k*(w-28)/5;for(let t=0;t<22;t++){R(fx+t*.4,y+h-42+t,2,1,'#00000030');R(fx+t*.4+2,y+h-42+t,1,1,'#ffffff22')}}speck(x+4,y+44,w-8,h-58,240,['#ffffff16','#00000018'])};
+const pc=(x,y,screen)=>{R(x,y,34,22,'#17141c');R(x+2,y+2,30,17,screen);for(let i=0;i<5;i++)R(x+4,y+4+i*3,8+rnd(i+x)*18,1,'#e8fbff99');R(x+14,y+22,6,4,'#2c2833');R(x+9,y+25,16,2,'#2c2833');R(x+4,y+30,28,9,'#3a3542');for(let j=0;j<3;j++)for(let i=0;i<8;i++)R(x+6+i*3,y+31+j*2.6,2,1,'#b9b2c4');R(x+36,y+32,5,7,'#d8d2df');R(x-11,y+28,7,8,'#c65f6e');R(x-10,y+29,5,3,'#4a2b25')};
+const wardrobe=(x,y,w,h,top,face,line)=>{box(x,y,w,h,top,line,8);R(x,y,9,h-8,face);for(let j=y+2;j<y+h-10;j+=(h-10)/3){R(x+2,j,5,(h-10)/3-3,line);R(x+3,j+1,3,(h-10)/3-5,face);R(x+6,j+(h-10)/6-3,2,6,'#e3bd75')}};
+const door=(x)=>{R(x-24,340,48,20,'#20151a');R(x-20,344,40,16,'#8a5a40');R(x-16,347,32,13,'#a8734f');R(x+9,352,3,3,'#f0cc80');R(x-16,329,32,9,'#5a4a50');speck(x-16,329,32,9,50,['#9a8688'])};
+// Женя: тёмно-синие стены, тёплое дерево
+floor(0,['#7a4c35','#86543a','#704430','#8e5b3e']);wall(0,'#26345a','#31426d','#1a2440');
+win(38,14,66,['#101a3c','#1d2d59','#3a4777','#6a5a86'],'#dce6ff');
+R(126,20,30,38,'#c9a66b');R(129,23,24,32,'#20283f');R(134,38,14,10,'#d88e9c');R(160,48,44,4,'#8a6046');for(let i=0;i<8;i++)R(162+i*5,36+(i%3)*2,4,12-(i%3)*2,['#c66f68','#e0b56c','#6f9a8f','#8d7aa8'][i%4]);
+rug(70,180,100,66,'#394a70','#c49a6c','#8fa0c4');
+bed(219,103,82,98,'#8b573b','#3f5c86','#cdd8ea','#563327');
+box(194,108,20,26,'#9a6342','#5d382b');R(201,103,7,9,'#f8d58a');R(203,112,3,6,'#5a4035');
+wardrobe(280,218,34,86,'#8f5c3d','#a66f49','#57352a');
+box(38,310,104,42,'#a97049','#6b422f');pc(72,311,'#3f9fd0');box(46,318,15,22,'#2b2a36','#1c1b25',5);R(50,322,3,3,'#65f0c0');R(120,323,16,21,'#e8dcc6');R(123,327,10,1,'#7b6b70');R(123,331,8,1,'#7b6b70');
+box(78,285,26,22,'#3d3f55','#272839',6);R(81,280,20,8,'#4b4e69');
+plant(20,110);plant(160,326);door(232);R(186,330,13,8,'#d9d2c8');R(188,344,13,7,'#d9d2c8');
+// Катя: молочные стены, светлый пол
+floor(320,['#c49a72','#d0a67c','#b98f69','#d8b189']);wall(320,'#efe3d2','#fbf2e4','#d5c2b0');
+win(438,14,64,['#8ec7e8','#b5dcef','#e4edea','#ffe4c4'],'#ffffff');
+R(350,16,44,34,'#b98a5e');R(353,19,38,28,'#fbe7d6');R(353,35,38,12,'#9dbb8c');R(375,24,9,9,'#f2b75c');R(360,30,10,6,'#d98e9d');
+rug(420,178,104,70,'#e8b4b8','#f8e6d8','#c98290');
+bed(340,103,76,98,'#d9ae85','#e7a7b4','#fff0ea','#a87a5c');R(362,135,17,12,'#f6d9a8');R(365,131,4,5,'#f6d9a8');R(373,131,4,5,'#f6d9a8');R(366,139,2,2,'#5a3a38');R(373,139,2,2,'#5a3a38');
+wardrobe(328,240,48,76,'#f4efe6','#fffaf2','#c9bdb2');
+box(532,96,88,42,'#e0b991','#b0855f');pc(556,93,'#b9a4ee');R(602,100,13,8,'#f3a9a0');R(607,108,3,13,'#8b6a5a');R(602,120,13,3,'#8b6a5a');
+box(556,145,24,22,'#eeb6bd','#bd7f8b',6);
+box(470,310,168,38,'#f3e2c8','#c9a783',17);box(602,186,36,124,'#f3e2c8','#c9a783',5);
+for(let x=474;x<600;x+=25){R(x,333,21,12,'#e6cfae');R(x+2,335,17,1,'#fff6e4');R(x+8,338,6,2,'#8a6a55')}
+box(500,314,34,18,'#c4ccd1','#8c979f',3);R(504,317,26,11,'#6f7d88');R(516,312,3,10,'#eef3f5');
+box(606,238,27,38,'#3b3940','#26252b',3);for(const y of[247,265]){R(612,y-6,14,12,'#77737d');R(615,y-3,8,6,'#2a282e')}R(612,241,14,12,'#c96f6a');R(615,239,8,3,'#f3d0c0');
+for(let i=0;i<5;i++){R(609+i%2*12,194+i*8,8,7,['#9dbb8c','#f2b75c','#d98e9d','#8fb4c9','#fff'][i])}R(552,315,26,15,'#b98a5e');R(556,318,6,6,'#e9835f');R(566,320,7,7,'#e8c15c');
+plant(334,108);plant(622,160);door(416);
+// стены по краям и между квартирами
+for(const[x,w]of[[0,5],[315,10],[635,5]]){R(x,0,w,360,'#2a1f29');R(x+1,0,2,360,'#8d7276');R(x+w-2,0,1,360,'#4b3944')}R(0,354,640,6,'#2a1f29');R(212,354,40,6,'#8a5a40');R(396,354,40,6,'#8a5a40');
+// свет
+g.globalCompositeOperation='multiply';R(0,0,320,360,'#9a92bd');R(320,0,320,360,'#fff3e6');
+const light=(x,y,r,c)=>{const q=g.createRadialGradient(x,y,2,x,y,r);q.addColorStop(0,c);q.addColorStop(1,'transparent');g.fillStyle=q;g.fillRect(x-r,y-r,r*2,r*2)};
+g.globalCompositeOperation='lighter';
+const beam=(x,w,c)=>{const q=g.createLinearGradient(0,62,0,230);q.addColorStop(0,c);q.addColorStop(1,'transparent');g.fillStyle=q;g.beginPath();g.moveTo(x,62);g.lineTo(x+w,62);g.lineTo(x+w+48,230);g.lineTo(x+20,230);g.fill()};
+beam(38,66,'rgba(100,130,230,.22)');beam(438,64,'rgba(255,225,160,.3)');
+light(204,110,85,'rgba(255,165,70,.45)');light(89,316,70,'rgba(60,170,255,.34)');light(573,108,46,'rgba(180,140,255,.2)');light(608,112,58,'rgba(255,200,120,.3)');
+g.globalCompositeOperation='source-over';return cv}
+function drawApartments(){if(!aptCache)aptCache=buildApartments();ctx.imageSmoothingEnabled=false;ctx.drawImage(aptCache,0,0,W,H)}
 function drawStreet(){rect(0,0,W,H,'#39363b');tileFloor(0,0,W,720,'#49464a',12,64);rect(0,0,W,242,'#4d4143');for(let i=0;i<5;i++){const bx=25+i*250;rect(bx,48,210,195,'#584449');rect(bx+11,61,188,171,'#7a5b51');rect(bx+21,77,166,95,'#323d49');rect(bx+27,83,154,83,'#4a6170');for(let j=0;j<3;j++){rect(bx+25+j*54,179,42,46,'#3b292c');rect(bx+29+j*54,183,34,38,'#c89e70')}rect(bx+10,230,190,11,'#3c2c2e');}
 rect(0,245,W,55,'#8b7770');line(0,300,W,300,'#b4a096',3);rect(0,310,W,410,'#454449');for(let y=330;y<710;y+=72){for(let x=0;x<W;x+=116){rect(x+5,y+5,95,2,'#ffffff0d')}}
 // crosswalk and street furniture
@@ -455,26 +264,7 @@ function drawMemory(){drawApartment(0,0,W,H,0);rect(55,195,1170,470,'#201c25aa')
 function drawYardVillage(){drawGarden();rect(0,0,W,170,'#51413e');rect(0,145,W,40,'#ad8e6e');for(let i=0;i<4;i++){const x=65+i*300;rect(x,38,235,128,'#785b4a');rect(x+12,51,211,100,'#ba936f');rect(x+31,74,70,63,'#35424a');rect(x+119,74,78,63,'#503a34')}rect(0,570,W,150,'#71604b');for(let i=0;i<7;i++){rect(60+i*170,585,110,10,'#aa8c68');rect(70+i*170,600,90,7,'#4d6243')}}
 function drawScene(){switch(chapters[state.chapter].scene){case'apartments':drawApartments();break;case'street':drawStreet();break;case'apartment':drawApartment(0,0,W,H,0);break;case'memory':drawMemory();break;case'restaurant':drawRestaurant();break;case'summer':drawApartment(0,0,W,H,1);break;case'yard':drawYardVillage();break;case'celebration':if(state.chapter===7&&state.stage>=4)drawYardVillage();else{drawApartment(0,0,W,H,0);drawPartyDecor()}break;case'kitchen':drawKitchen();break;default:drawApartment(0,0,W,H,0)}}
 function drawPartyDecor(){for(let i=0;i<14;i++){let x=120+i*80,y=155+(i%2)*24;rect(x,y,13,16,['#d98e9d','#e7c37e','#8eafaa'][i%3]);line(x+6,y+16,x+6,y+45,'#ad8f79',1)}rect(405,270,470,9,'#d6b68b');for(let i=0;i<7;i++)rect(425+i*65,280,8,95,'#d6b68b')}
-function drawPlayer(p){const x=Math.round(p.x),y=Math.round(p.y),bob=Math.abs(Math.sin(p.walk))*3*(p.walk%1?1:0);ctx.fillStyle='#0b090d77';ctx.beginPath();ctx.ellipse(x,y+3,19,7,0,0,Math.PI*2);ctx.fill();if(p.sleep){
- const sx=Math.round(p.sleepAt?.x??x),sy=Math.round(p.sleepAt?.y??y),girl=p.id==='k';
- // Head rests on the pillow; the body is tucked under a layered blanket.
- rect(sx-24,sy-38,48,96,'#28202977');
- rect(sx-22,sy-69,44,31,girl?'#e7d4c5':'#e7d4c5');
- rect(sx-17,sy-65,34,23,'#f1dfcf');
- rect(sx-14,sy-71,28,8,girl?'#30232c':'#3a2926');
- rect(sx-20,sy-60,6,24,girl?'#2a2029':'#332723');
- rect(sx+14,sy-60,6,24,girl?'#2a2029':'#332723');
- rect(sx-6,sy-51,3,3,'#493338');rect(sx+4,sy-51,3,3,'#493338');
- rect(sx-2,sy-43,5,2,'#b77e75');
- rect(sx-27,sy-38,54,93,girl?'#9c7587':'#6d596e');
- rect(sx-23,sy-34,46,84,girl?'#b88998':'#806b7e');
- line(sx-20,sy-15,sx+20,sy-15,'#ffffff2a',2);
- line(sx-18,sy+22,sx+18,sy+22,'#ffffff20',2);
- rect(sx-29,sy-37,6,21,girl?'#2b202b':'#17171d');
- rect(sx+23,sy-37,6,21,girl?'#2b202b':'#17171d');
- txt('z z',sx+29,sy-50,16,'#e7d4bf');
- return
-}
+function drawPlayer(p){const x=Math.round(p.x),y=Math.round(p.y),bob=Math.abs(Math.sin(p.walk))*3*(p.walk%1?1:0);ctx.fillStyle='#0b090d77';ctx.beginPath();ctx.ellipse(x,y+3,19,7,0,0,Math.PI*2);ctx.fill();if(p.sleep){rect(x-18,y-25,36,34,p.id==='k'?'#6c5262':'#4a424b');rect(x-13,y-35,26,21,'#e7d4bf');rect(x-12,y-39,25,10,p.id==='k'?'#32242e':'#3e2d2b');txt('z z',x+22,y-45,17,'#e7d4bf');return}
  const girl=p.id==='k';let by=y-bob;const front=p.dir==='down',back=p.dir==='up',side=p.dir==='left'||p.dir==='right';
  // legs / wide trousers
  rect(x-12,by-17,11,23,'#242329');rect(x+1,by-17,12,23,'#242329');rect(x-13,by+3,13,7,'#17171d');rect(x+1,by+3,14,7,'#17171d');rect(x-14,by+6,15,4,'#39333a');rect(x+1,by+6,16,4,'#39333a');
@@ -500,34 +290,8 @@ function drawChapterSelect(){drawMenuBackdrop();panel(75,35,1130,650,'#1b1721f2'
  button(440,610,400,48,'НАЗАД В ГЛАВНОЕ МЕНЮ',()=>state.mode='title');}
 function drawChapterIntro(){drawScene();rect(0,0,W,H,'#0c0a10b8');panel(230,125,820,470,'#211b25','#9b7c67');txt(`ГЛАВА ${state.chapter+1}`,640,177,14,'#d9b589','center');txt(chapters[state.chapter].title,640,230,32,'#f2e1cd','center');txt(chapters[state.chapter].date,640,266,18,'#d8b8a0','center');wrapText(chapters[state.chapter].intro,640,330,690,31,20,'#e6d7c5','center');button(440,490,400,58,'НАЧАТЬ ГЛАВУ',beginPlay,true);}
 function drawDialogue(){drawScene();for(const p of players)drawPlayer(p);drawHud();rect(0,0,W,H,'#08060b30');panel(80,505,1120,178,'#201b25','#a2836a');const d=state.dialogue[state.dialogueIndex]||{speaker:'',text:''};txt(d.speaker.toUpperCase(),112,540,14,d.speaker==='Катя'?'#e5a6b3':'#d7b585');wrapText(d.text,112,580,1040,32,22,'#f4e6d4');txt('ПРОБЕЛ / E / ENTER — продолжить',1160,658,13,'#bca99a','right')}
-function drawPhone(){
- drawApartments();rect(0,0,W,H,'#08070b99');
- panel(32,38,580,636,'#211b25','#92745f');panel(668,38,580,636,'#211b25','#92745f');
- const comments=['Обычная анкета.','Кажется, мы совсем разные.','Не цепляет.','Листаем дальше…'];
- const ph=state.phone, note=ph.kLiked&&!ph.jLiked;
- if(ph.jInboxOpen){
-  drawPhoneCard(58,70,528,562,'ЖЕНЯ','КАТЯ, 20','Она поставила тебе лайк. Кажется, вы понравились друг другу ♥',true);
-  panel(88,86,468,49,'#63434a','#e1a0a9');
-  txt('♥ ВХОДЯЩИЙ ЛАЙК ОТ КАТИ',322,117,16,'#fff0dd','center');
- }else{
-  drawPhoneCard(58,70,528,562,'ЖЕНЯ','Анкета №'+(ph.jSkips+1),comments[ph.jSkips%comments.length],false);
-  if(note){
-   panel(88,86,468,49,'#63434a','#e1a0a9');
-   txt('♥ НОВЫЙ ВХОДЯЩИЙ ЛАЙК',322,117,16,'#fff0dd','center');
-  }
- }
- if(ph.kFoundJenya){
-  drawPhoneCard(694,70,528,562,'КАТЯ',ph.kLiked?'ЖЕНЯ, 20 · ЛАЙК ОТПРАВЛЕН':'ЖЕНЯ, 20','Кажется, это тот самый парень…',true);
- }else{
-  const kComments=['Листаю дальше…','Пока не мой человек.','Следующая анкета!','Интересно, кто будет дальше?'];
-  drawPhoneCard(694,70,528,562,'КАТЯ','Анкета №'+(ph.kSkips+1),kComments[ph.kSkips%kComments.length],false);
- }
- txt(ph.jInboxOpen?'W — ответить взаимным лайком':note?'S — листать дальше   |   A — открыть лайк Кати':'S — листать дальше бесконечно',322,651,15,'#f2d5a9','center');
- if(ph.kLiked)txt('♥ ЛАЙК ОТПРАВЛЕН',958,651,16,'#f2d5a9','center');
- else if(ph.kFoundJenya)txt('↑ — лайкнуть Женю',958,651,16,'#f2d5a9','center');
- else txt('↓ — листать · осталось '+(12-ph.kSkips),958,651,16,'#f2d5a9','center');
- txt(ph.kFoundJenya?'↓ — НЕ НАЖИМАТЬ':'Катя листает анкеты',958,677,13,ph.kFoundJenya?'#e6a1ac':'#8c796a','center');
-}
+function drawPhone(){drawApartments();rect(0,0,W,H,'#08070b99');panel(32,38,580,636,'#211b25','#92745f');panel(668,38,580,636,'#211b25','#92745f');drawPhoneCard(58,70,528,562,'ЖЕНЯ',state.phone.jGold?'КАТЯ, 20':'Анкета '+(state.phone.jSkips+1),state.phone.jGold?'Золотая анкета. Кажется, это она…':'Листаем дальше — пока не встретится что-то особенное.',state.phone.jGold);
+drawPhoneCard(694,70,528,562,'КАТЯ','ЖЕНЯ, 20','Вау, у него такая прикольная фоточка…',true);txt(state.phone.jGold?'W — поставить лайк':'S — пропустить анкету',322,651,16,'#f2d5a9','center');txt('↑ — поставить лайк',958,651,16,'#f2d5a9','center');txt('Катя: ↓ — НЕ НАЖИМАТЬ',958,677,13,'#e6a1ac','center')}
 function drawPhoneCard(x,y,w,h,who,name,desc,gold){rect(x,y,w,h,'#ddd0c0');rect(x+12,y+12,w-24,h-24,'#f1e7d9');txt('ДАЙВИНЧИК',x+w/2,y+43,18,'#5b4446','center');rect(x+48,y+65,w-96,h-210,gold?'#d8b77b':'#b7a39f');if(gold){const cx=x+w/2,cy=y+184;rect(cx-53,cy-68,106,132,'#f5e4c9');rect(cx-38,cy-58,76,71,'#362a2c');rect(cx-28,cy-39,56,52,'#e8c5ac');rect(cx-44,cy-66,88,35,'#31242a');rect(cx-59,cy+21,118,45,'#26262c');txt('♥',cx,cy+116,52,'#fff0d8','center')}else{const cx=x+w/2,cy=y+160;rect(cx-50,cy-66,100,130,'#84757a');rect(cx-30,cy-48,60,55,'#e4c0aa');rect(cx-38,cy-63,76,30,'#41353a');rect(cx-48,cy-15,16,72,'#42343a');rect(cx+32,cy-15,16,72,'#42343a');rect(cx-50,cy+63,100,10,'#6f6268')}
 txt(name,x+w/2,y+h-113,23,'#493638','center');txt(desc,x+w/2,y+h-83,15,'#705a58','center');rect(x+65,y+h-62,95,38,'#c47b85');rect(x+w-160,y+h-62,95,38,'#6c9a7b');txt('✕',x+112,y+h-35,25,'#fff','center');txt('♥',x+w-112,y+h-35,25,'#fff','center')}
 function drawCanon(){rect(0,0,W,H,'#09070deb');panel(220,190,840,340,'#29212b','#b98d83');txt('ЭЭЭ, ТЫ ЧО ДЕЛАЕШЬ,',640,305,34,'#fff0df','center');txt('не ломай канон!!!',640,360,36,'#f1a8b8','center');txt('Нажми ↑, чтобы вернуться к анкете Жени',640,430,18,'#d8c6b8','center')}
@@ -538,13 +302,6 @@ function drawJournal(){drawScene();rect(0,0,W,H,'#07060bc9');panel(115,55,1050,6
 function drawCredits(){rect(0,0,W,H,'#100d15');panel(180,130,920,450,'#201a24','#987d69');txt('ПРОДОЛЖЕНИЕ СЛЕДУЕТ',640,245,30,'#f1dfca','center');wrapText('Это последняя глава из событий, которые сейчас внесены в игру. У вашей истории нет обязательного финала — новые главы можно добавлять дальше.',640,315,750,31,20,'#d5c3b1','center');txt('Сохранение останется доступно в главном меню.',640,430,17,'#bea995','center');button(450,485,380,54,'В ГЛАВНОЕ МЕНЮ',()=>state.mode='title',true)}
 
 function render(){uiButtons=[];ctx.clearRect(0,0,W,H);
- if(state.mode==='sleepTransition'){
-  drawScene();for(const p of players)drawPlayer(p);
-  rect(0,0,W,H,'#08070b22');
-  panel(420,78,440,58,'#17131bdc','#967d68');
-  txt('Оба засыпают…',640,115,22,'#f8e6ce','center');
-  return;
- }
  if(state.mode==='title'){drawTitle();return}
  if(state.mode==='chapterSelect'){drawChapterSelect();return}
  if(state.mode==='chapterIntro'){drawChapterIntro();return}
@@ -562,12 +319,7 @@ function render(){uiButtons=[];ctx.clearRect(0,0,W,H);
   panel(42,95,380,82,'#17131bbd','#967e6d');txt('Женя',65,123,15,'#dfbf91');txt('«Как надоели эти все люди…»',65,154,21,'#f0dfcc');panel(858,95,380,82,'#17131bbd','#967e6d');txt('Катя',881,123,15,'#dfbf91');txt('«Я не верю, что можно найти',881,151,18,'#f0dfcc');txt('своего человека…»',881,174,18,'#f0dfcc');panel(450,620,380,70,'#17131bd9','#987e68');txt('Подойдите к кровати и нажмите',640,646,15,'#f0e0ce','center');txt('E (Женя) или ENTER (Катя)',640,672,15,'#e4c18c','center');
  }
 }
-function update(dt){
- if(state.mode==='sleepTransition'){
-  state.sleepTransitionTime-=dt;
-  if(state.sleepTransitionTime<=0){state.mode='app';setToast('На телефонах открывается Дайвинчик')}
- }
- if(state.mode==='entering'){let done=true;for(const p of players){p.dir='up';if(p.y>540){p.y=Math.max(540,p.y-190*dt);p.walk+=dt*8;done=false}}if(done){state.mode='play';setToast('31 октября 2025 года. Каждый остаётся в своей квартире.')}}
+function update(dt){if(state.mode==='entering'){let done=true;for(const p of players){p.dir='up';if(p.y>540){p.y=Math.max(540,p.y-190*dt);p.walk+=dt*8;done=false}}if(done){state.mode='play';setToast('31 октября 2025 года. Каждый остаётся в своей квартире.')}}
  if(state.mode==='play'){
  if(state.chapter===0){if(keys.w)movePlayer(players[0],0,-1,dt);if(keys.s)movePlayer(players[0],0,1,dt);if(keys.a)movePlayer(players[0],-1,0,dt);if(keys.d)movePlayer(players[0],1,0,dt);if(keys.arrowup)movePlayer(players[1],0,-1,dt);if(keys.arrowdown)movePlayer(players[1],0,1,dt);if(keys.arrowleft)movePlayer(players[1],-1,0,dt);if(keys.arrowright)movePlayer(players[1],1,0,dt)}
  else {if(keys.w)movePlayer(players[0],0,-1,dt);if(keys.s)movePlayer(players[0],0,1,dt);if(keys.a)movePlayer(players[0],-1,0,dt);if(keys.d)movePlayer(players[0],1,0,dt);if(keys.arrowup)movePlayer(players[1],0,-1,dt);if(keys.arrowdown)movePlayer(players[1],0,1,dt);if(keys.arrowleft)movePlayer(players[1],-1,0,dt);if(keys.arrowright)movePlayer(players[1],1,0,dt)}
