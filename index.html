@@ -212,7 +212,7 @@ function drawBedside(x,y,light=false){
  rect(x+44,y+19,5,5,'#e9c27f');
 }
 function drawJenyaApartment(){
- // Женина квартира: тёмно-синие стены, тёмный деревянный пол и большая кровать справа.
+ // Женина квартира: тёмно-синие стены, тёмный деревянный пол.
  rect(0,0,640,720,'#171c2a');
  rect(10,10,620,165,'#29364b');
  rect(18,18,604,145,'#34445a');
@@ -222,20 +222,19 @@ function drawJenyaApartment(){
  // Window and cool evening glow.
  drawWindow(48,43,188,94,'#26384d');
  rect(48,139,188,8,'#5d4b4a');rect(61,148,160,5,'#9b7660');
- // Large bed dominates the right-hand side, almost reaching the top.
- rect(367,57,246,584,'#15141c55');
- drawBed(382,55,218,566,'#6d596e');
+ // Bed length reduced by 30% (height 566 -> 396 px), keeping its head near the top wall.
+ rect(367,57,246,411,'#15141c55');
+ drawBed(382,55,218,396,'#6d596e');
  drawBedside(315,83,false);
  rect(324,91,45,36,'#292632');rect(330,97,32,23,'#d7b780');
- // Wardrobe and clothes on the lower-left side; the gap to the bed is the narrow passage.
- drawWardrobe(54,408,205,206,false);
- rect(66,620,184,9,'#3b3038');
- // Small work surface, chair and personal objects near the upper-left wall.
- rect(49,215,220,15,'#4e3b39');rect(56,230,206,75,'#76584a');
- rect(69,240,92,54,'#2b2c37');rect(75,246,80,42,'#74818a');
- rect(181,244,60,45,'#a17a5b');rect(192,251,37,29,'#d3b18a');
- rect(115,306,105,14,'#48353a');rect(128,320,18,67,'#3e3035');rect(194,320,18,67,'#3e3035');
- // Rug and a few personal details.
+ // Wardrobe moved to the former computer-desk position (upper-left).
+ drawWardrobe(54,215,205,206,false);
+ // Computer desk moved to the former wardrobe position (lower-left).
+ rect(49,408,220,15,'#4e3b39');rect(56,423,206,75,'#76584a');
+ rect(69,433,92,54,'#2b2c37');rect(75,439,80,42,'#74818a');
+ rect(181,437,60,45,'#a17a5b');rect(192,444,37,29,'#d3b18a');
+ rect(115,499,105,14,'#48353a');rect(128,513,18,67,'#3e3035');rect(194,513,18,67,'#3e3035');
+ // Rug and personal details remain in the central passage.
  rect(276,365,86,170,'#8e6e65');rect(284,373,70,154,'#b18c79');
  for(let i=0;i<5;i++)line(291+i*13,381,291+i*13,519,'#ead2b31c',2);
  drawPlant(287,193);
