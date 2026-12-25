@@ -167,16 +167,40 @@ function interact(p){if(state.mode==='app'){return}if(state.mode!=='play')return
   // Interaction points are placed at the open side of each bed, outside its collision box.
   const bedApproach=p.id==='j'?{x:350,y:315}:{x:890,y:285};
   if(dist(p,bedApproach)<115){
+   p.sleepAt=p.id==='j'?{x:491,y:180}:{x:770,y:305};
+   p.x=p.sleepAt.x;p.y=p.sleepAt.y;
    p.sleep=true;setToast(p.name+' лёг(ла) спать');
    if(players.every(q=>q.sleep)){state.mode='app';setToast('На телефонах открывается Дайвинчик')}
   }else setToast('Подойди к свободному краю кровати');
   return;
  }
  const stages=stageData[state.chapter]||[];const wanted=stages[state.stage];if(!wanted){completeChapter();return}const target={x:wanted.x,y:wanted.y};if(dist(p,target)<105){finishStage(wanted)}else{setToast('Подойди ближе: '+wanted.label)}}
-function appAction(key){const ph=state.phone;if(key==='s'&&!ph.jGold){ph.jSkips++;if(ph.jSkips>=3){ph.jGold=true;setToast('Появилась золотая анкета Кати.');}else setToast('Женя листает анкеты дальше…');return}
- if(key==='w'){if(ph.jGold&&!ph.jLiked){ph.jLiked=true;setToast('Женя поставил Кате лайк ♥');checkMutual();}else if(!ph.jGold)setToast('Пока листаем анкеты клавишей S');return}
+function appAction(key){
+ const ph=state.phone;
+ // Jenya's feed never contains Katya: scrolling can continue indefinitely.
+ if(key==='s'){
+  ph.jSkips++;
+  const comments=['Не мой человек. Листаем дальше.','Кажется, мы совсем разные.','Пока ничего особенного…','Следующая анкета!'];
+  setToast('Анкета №'+(ph.jSkips+1)+'. '+comments[(ph.jSkips-1)%comments.length]);
+  return;
+ }
+ // Katya's like is an incoming notification, not a profile in the swipe feed.
+ if(key==='a'){
+  if(ph.kLiked&&!ph.jLiked){
+   ph.jLiked=true;
+   setToast('Ты открыл входящий лайк Кати ♥');
+   checkMutual();
+  }else if(!ph.kLiked)setToast('Пока нет входящих лайков.');
+  return;
+ }
  if(key==='arrowdown'&&!ph.kLiked){ph.kCanon=true;state.mode='canon';return}
- if(key==='arrowup'&&!ph.kLiked){ph.kLiked=true;setToast('Катя поставила Жене лайк ♥');checkMutual();return}}
+ if(key==='arrowup'&&!ph.kLiked){
+  ph.kLiked=true;
+  setToast('Катя поставила Жене лайк ♥');
+  checkMutual();
+  return;
+ }
+}
 function checkMutual(){if(state.phone.jLiked&&state.phone.kLiked){state.mode='meetStart';save()}}
 function beginPlay(){if(state.chapter===0){state.mode='entering';setToast('Оба возвращаются домой после долгого дня…')}else state.mode='play';}
 function actionKey(k){if(state.mode==='title'){if(k==='enter'||k===' ')startChapter(hasSave?state.chapter:0,hasSave);if(k==='c')state.mode='chapterSelect';return}
@@ -189,7 +213,7 @@ function actionKey(k){if(state.mode==='title'){if(k==='enter'||k===' ')startChap
  if(state.mode==='credits'){if(k==='enter'||k===' '){state.mode='title';return}}
  if(state.mode==='journal'){if(k==='escape'||k==='j'){state.mode='play';return}if(k==='arrowdown')state.journalScroll++;if(k==='arrowup')state.journalScroll=Math.max(0,state.journalScroll-1);return}
  if(state.mode==='pause'){if(k==='escape'||k==='enter'){state.mode=state.pausedFrom;return}return}
- if(state.mode==='app'){if(k==='s'||k==='w'||k==='arrowdown'||k==='arrowup')appAction(k);return}
+ if(state.mode==='app'){if(k==='s'||k==='a'||k==='arrowdown'||k==='arrowup')appAction(k);return}
  if(state.mode==='play'){
   if(k==='escape'){state.pausedFrom='play';state.mode='pause';return}
   if(k==='j'){state.mode='journal';state.journalScroll=0;return}
@@ -407,7 +431,26 @@ function drawMemory(){drawApartment(0,0,W,H,0);rect(55,195,1170,470,'#201c25aa')
 function drawYardVillage(){drawGarden();rect(0,0,W,170,'#51413e');rect(0,145,W,40,'#ad8e6e');for(let i=0;i<4;i++){const x=65+i*300;rect(x,38,235,128,'#785b4a');rect(x+12,51,211,100,'#ba936f');rect(x+31,74,70,63,'#35424a');rect(x+119,74,78,63,'#503a34')}rect(0,570,W,150,'#71604b');for(let i=0;i<7;i++){rect(60+i*170,585,110,10,'#aa8c68');rect(70+i*170,600,90,7,'#4d6243')}}
 function drawScene(){switch(chapters[state.chapter].scene){case'apartments':drawApartments();break;case'street':drawStreet();break;case'apartment':drawApartment(0,0,W,H,0);break;case'memory':drawMemory();break;case'restaurant':drawRestaurant();break;case'summer':drawApartment(0,0,W,H,1);break;case'yard':drawYardVillage();break;case'celebration':if(state.chapter===7&&state.stage>=4)drawYardVillage();else{drawApartment(0,0,W,H,0);drawPartyDecor()}break;case'kitchen':drawKitchen();break;default:drawApartment(0,0,W,H,0)}}
 function drawPartyDecor(){for(let i=0;i<14;i++){let x=120+i*80,y=155+(i%2)*24;rect(x,y,13,16,['#d98e9d','#e7c37e','#8eafaa'][i%3]);line(x+6,y+16,x+6,y+45,'#ad8f79',1)}rect(405,270,470,9,'#d6b68b');for(let i=0;i<7;i++)rect(425+i*65,280,8,95,'#d6b68b')}
-function drawPlayer(p){const x=Math.round(p.x),y=Math.round(p.y),bob=Math.abs(Math.sin(p.walk))*3*(p.walk%1?1:0);ctx.fillStyle='#0b090d77';ctx.beginPath();ctx.ellipse(x,y+3,19,7,0,0,Math.PI*2);ctx.fill();if(p.sleep){rect(x-18,y-25,36,34,p.id==='k'?'#6c5262':'#4a424b');rect(x-13,y-35,26,21,'#e7d4bf');rect(x-12,y-39,25,10,p.id==='k'?'#32242e':'#3e2d2b');txt('z z',x+22,y-45,17,'#e7d4bf');return}
+function drawPlayer(p){const x=Math.round(p.x),y=Math.round(p.y),bob=Math.abs(Math.sin(p.walk))*3*(p.walk%1?1:0);ctx.fillStyle='#0b090d77';ctx.beginPath();ctx.ellipse(x,y+3,19,7,0,0,Math.PI*2);ctx.fill();if(p.sleep){
+ const sx=Math.round(p.sleepAt?.x??x),sy=Math.round(p.sleepAt?.y??y),girl=p.id==='k';
+ // Head rests on the pillow; the body is tucked under a layered blanket.
+ rect(sx-24,sy-38,48,96,'#28202977');
+ rect(sx-22,sy-69,44,31,girl?'#e7d4c5':'#e7d4c5');
+ rect(sx-17,sy-65,34,23,'#f1dfcf');
+ rect(sx-14,sy-71,28,8,girl?'#30232c':'#3a2926');
+ rect(sx-20,sy-60,6,24,girl?'#2a2029':'#332723');
+ rect(sx+14,sy-60,6,24,girl?'#2a2029':'#332723');
+ rect(sx-6,sy-51,3,3,'#493338');rect(sx+4,sy-51,3,3,'#493338');
+ rect(sx-2,sy-43,5,2,'#b77e75');
+ rect(sx-27,sy-38,54,93,girl?'#9c7587':'#6d596e');
+ rect(sx-23,sy-34,46,84,girl?'#b88998':'#806b7e');
+ line(sx-20,sy-15,sx+20,sy-15,'#ffffff2a',2);
+ line(sx-18,sy+22,sx+18,sy+22,'#ffffff20',2);
+ rect(sx-29,sy-37,6,21,girl?'#2b202b':'#17171d');
+ rect(sx+23,sy-37,6,21,girl?'#2b202b':'#17171d');
+ txt('z z',sx+29,sy-50,16,'#e7d4bf');
+ return
+}
  const girl=p.id==='k';let by=y-bob;const front=p.dir==='down',back=p.dir==='up',side=p.dir==='left'||p.dir==='right';
  // legs / wide trousers
  rect(x-12,by-17,11,23,'#242329');rect(x+1,by-17,12,23,'#242329');rect(x-13,by+3,13,7,'#17171d');rect(x+1,by+3,14,7,'#17171d');rect(x-14,by+6,15,4,'#39333a');rect(x+1,by+6,16,4,'#39333a');
@@ -433,8 +476,21 @@ function drawChapterSelect(){drawMenuBackdrop();panel(75,35,1130,650,'#1b1721f2'
  button(440,610,400,48,'НАЗАД В ГЛАВНОЕ МЕНЮ',()=>state.mode='title');}
 function drawChapterIntro(){drawScene();rect(0,0,W,H,'#0c0a10b8');panel(230,125,820,470,'#211b25','#9b7c67');txt(`ГЛАВА ${state.chapter+1}`,640,177,14,'#d9b589','center');txt(chapters[state.chapter].title,640,230,32,'#f2e1cd','center');txt(chapters[state.chapter].date,640,266,18,'#d8b8a0','center');wrapText(chapters[state.chapter].intro,640,330,690,31,20,'#e6d7c5','center');button(440,490,400,58,'НАЧАТЬ ГЛАВУ',beginPlay,true);}
 function drawDialogue(){drawScene();for(const p of players)drawPlayer(p);drawHud();rect(0,0,W,H,'#08060b30');panel(80,505,1120,178,'#201b25','#a2836a');const d=state.dialogue[state.dialogueIndex]||{speaker:'',text:''};txt(d.speaker.toUpperCase(),112,540,14,d.speaker==='Катя'?'#e5a6b3':'#d7b585');wrapText(d.text,112,580,1040,32,22,'#f4e6d4');txt('ПРОБЕЛ / E / ENTER — продолжить',1160,658,13,'#bca99a','right')}
-function drawPhone(){drawApartments();rect(0,0,W,H,'#08070b99');panel(32,38,580,636,'#211b25','#92745f');panel(668,38,580,636,'#211b25','#92745f');drawPhoneCard(58,70,528,562,'ЖЕНЯ',state.phone.jGold?'КАТЯ, 20':'Анкета '+(state.phone.jSkips+1),state.phone.jGold?'Золотая анкета. Кажется, это она…':'Листаем дальше — пока не встретится что-то особенное.',state.phone.jGold);
-drawPhoneCard(694,70,528,562,'КАТЯ','ЖЕНЯ, 20','Вау, у него такая прикольная фоточка…',true);txt(state.phone.jGold?'W — поставить лайк':'S — пропустить анкету',322,651,16,'#f2d5a9','center');txt('↑ — поставить лайк',958,651,16,'#f2d5a9','center');txt('Катя: ↓ — НЕ НАЖИМАТЬ',958,677,13,'#e6a1ac','center')}
+function drawPhone(){
+ drawApartments();rect(0,0,W,H,'#08070b99');
+ panel(32,38,580,636,'#211b25','#92745f');panel(668,38,580,636,'#211b25','#92745f');
+ const comments=['Обычная анкета.','Кажется, мы совсем разные.','Не цепляет.','Листаем дальше…'];
+ const note=state.phone.kLiked&&!state.phone.jLiked;
+ drawPhoneCard(58,70,528,562,'ЖЕНЯ','Анкета №'+(state.phone.jSkips+1),comments[state.phone.jSkips%comments.length],false);
+ if(note){
+  panel(88,86,468,49,'#63434a','#e1a0a9');
+  txt('♥ НОВЫЙ ВХОДЯЩИЙ ЛАЙК',322,117,16,'#fff0dd','center');
+ }
+ drawPhoneCard(694,70,528,562,'КАТЯ','ЖЕНЯ, 20',state.phone.kLiked?'Ты ему понравился! Лайк отправлен ♥':'Вау, у него такая прикольная фоточка…',true);
+ txt(note?'S — дальше листать   |   A — открыть лайк Кати':'S — листать дальше бесконечно',322,651,15,'#f2d5a9','center');
+ txt(state.phone.kLiked?'♥ ЛАЙК ОТПРАВЛЕН':'↑ — поставить лайк',958,651,16,'#f2d5a9','center');
+ txt('Катя: ↓ — НЕ НАЖИМАТЬ',958,677,13,'#e6a1ac','center');
+}
 function drawPhoneCard(x,y,w,h,who,name,desc,gold){rect(x,y,w,h,'#ddd0c0');rect(x+12,y+12,w-24,h-24,'#f1e7d9');txt('ДАЙВИНЧИК',x+w/2,y+43,18,'#5b4446','center');rect(x+48,y+65,w-96,h-210,gold?'#d8b77b':'#b7a39f');if(gold){const cx=x+w/2,cy=y+184;rect(cx-53,cy-68,106,132,'#f5e4c9');rect(cx-38,cy-58,76,71,'#362a2c');rect(cx-28,cy-39,56,52,'#e8c5ac');rect(cx-44,cy-66,88,35,'#31242a');rect(cx-59,cy+21,118,45,'#26262c');txt('♥',cx,cy+116,52,'#fff0d8','center')}else{const cx=x+w/2,cy=y+160;rect(cx-50,cy-66,100,130,'#84757a');rect(cx-30,cy-48,60,55,'#e4c0aa');rect(cx-38,cy-63,76,30,'#41353a');rect(cx-48,cy-15,16,72,'#42343a');rect(cx+32,cy-15,16,72,'#42343a');rect(cx-50,cy+63,100,10,'#6f6268')}
 txt(name,x+w/2,y+h-113,23,'#493638','center');txt(desc,x+w/2,y+h-83,15,'#705a58','center');rect(x+65,y+h-62,95,38,'#c47b85');rect(x+w-160,y+h-62,95,38,'#6c9a7b');txt('✕',x+112,y+h-35,25,'#fff','center');txt('♥',x+w-112,y+h-35,25,'#fff','center')}
 function drawCanon(){rect(0,0,W,H,'#09070deb');panel(220,190,840,340,'#29212b','#b98d83');txt('ЭЭЭ, ТЫ ЧО ДЕЛАЕШЬ,',640,305,34,'#fff0df','center');txt('не ломай канон!!!',640,360,36,'#f1a8b8','center');txt('Нажми ↑, чтобы вернуться к анкете Жени',640,430,18,'#d8c6b8','center')}
