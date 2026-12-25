@@ -170,7 +170,7 @@ function interact(p){if(state.mode==='app'){return}if(state.mode!=='play')return
    p.sleepAt=p.id==='j'?{x:491,y:180}:{x:770,y:305};
    p.x=p.sleepAt.x;p.y=p.sleepAt.y;
    p.sleep=true;setToast(p.name+' лёг(ла) спать');
-   if(players.every(q=>q.sleep)){state.mode='app';setToast('На телефонах открывается Дайвинчик')}
+   if(players.every(q=>q.sleep)){state.mode='sleepTransition';state.sleepTransitionTime=1.8;setToast('Вы засыпаете…')}
   }else setToast('Подойди к свободному краю кровати');
   return;
  }
@@ -501,6 +501,13 @@ function drawJournal(){drawScene();rect(0,0,W,H,'#07060bc9');panel(115,55,1050,6
 function drawCredits(){rect(0,0,W,H,'#100d15');panel(180,130,920,450,'#201a24','#987d69');txt('ПРОДОЛЖЕНИЕ СЛЕДУЕТ',640,245,30,'#f1dfca','center');wrapText('Это последняя глава из событий, которые сейчас внесены в игру. У вашей истории нет обязательного финала — новые главы можно добавлять дальше.',640,315,750,31,20,'#d5c3b1','center');txt('Сохранение останется доступно в главном меню.',640,430,17,'#bea995','center');button(450,485,380,54,'В ГЛАВНОЕ МЕНЮ',()=>state.mode='title',true)}
 
 function render(){uiButtons=[];ctx.clearRect(0,0,W,H);
+ if(state.mode==='sleepTransition'){
+  drawScene();for(const p of players)drawPlayer(p);
+  rect(0,0,W,H,'#08070b22');
+  panel(420,78,440,58,'#17131bdc','#967d68');
+  txt('Оба засыпают…',640,115,22,'#f8e6ce','center');
+  return;
+ }
  if(state.mode==='title'){drawTitle();return}
  if(state.mode==='chapterSelect'){drawChapterSelect();return}
  if(state.mode==='chapterIntro'){drawChapterIntro();return}
@@ -518,7 +525,12 @@ function render(){uiButtons=[];ctx.clearRect(0,0,W,H);
   panel(42,95,380,82,'#17131bbd','#967e6d');txt('Женя',65,123,15,'#dfbf91');txt('«Как надоели эти все люди…»',65,154,21,'#f0dfcc');panel(858,95,380,82,'#17131bbd','#967e6d');txt('Катя',881,123,15,'#dfbf91');txt('«Я не верю, что можно найти',881,151,18,'#f0dfcc');txt('своего человека…»',881,174,18,'#f0dfcc');panel(450,620,380,70,'#17131bd9','#987e68');txt('Подойдите к кровати и нажмите',640,646,15,'#f0e0ce','center');txt('E (Женя) или ENTER (Катя)',640,672,15,'#e4c18c','center');
  }
 }
-function update(dt){if(state.mode==='entering'){let done=true;for(const p of players){p.dir='up';if(p.y>540){p.y=Math.max(540,p.y-190*dt);p.walk+=dt*8;done=false}}if(done){state.mode='play';setToast('31 октября 2025 года. Каждый остаётся в своей квартире.')}}
+function update(dt){
+ if(state.mode==='sleepTransition'){
+  state.sleepTransitionTime-=dt;
+  if(state.sleepTransitionTime<=0){state.mode='app';setToast('На телефонах открывается Дайвинчик')}
+ }
+ if(state.mode==='entering'){let done=true;for(const p of players){p.dir='up';if(p.y>540){p.y=Math.max(540,p.y-190*dt);p.walk+=dt*8;done=false}}if(done){state.mode='play';setToast('31 октября 2025 года. Каждый остаётся в своей квартире.')}}
  if(state.mode==='play'){
  if(state.chapter===0){if(keys.w)movePlayer(players[0],0,-1,dt);if(keys.s)movePlayer(players[0],0,1,dt);if(keys.a)movePlayer(players[0],-1,0,dt);if(keys.d)movePlayer(players[0],1,0,dt);if(keys.arrowup)movePlayer(players[1],0,-1,dt);if(keys.arrowdown)movePlayer(players[1],0,1,dt);if(keys.arrowleft)movePlayer(players[1],-1,0,dt);if(keys.arrowright)movePlayer(players[1],1,0,dt)}
  else {if(keys.w)movePlayer(players[0],0,-1,dt);if(keys.s)movePlayer(players[0],0,1,dt);if(keys.a)movePlayer(players[0],-1,0,dt);if(keys.d)movePlayer(players[0],1,0,dt);if(keys.arrowup)movePlayer(players[1],0,-1,dt);if(keys.arrowdown)movePlayer(players[1],0,1,dt);if(keys.arrowleft)movePlayer(players[1],-1,0,dt);if(keys.arrowright)movePlayer(players[1],1,0,dt)}
