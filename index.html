@@ -46,7 +46,7 @@ const chapters=[
  {title:'Декабрь. Непростой день',date:'2 декабря 2026',place:'Квартира',scene:'kitchen',intro:'Во время уборки плиты Женя оказывается вовлечён в историю с мошенниками и доступом к iPhone. Это событие становится частью вашей общей хронологии.'}
 ];
 const storyLog=[];
-let state={mode:'title',chapter:0,stage:0,maxUnlocked:0,dialogue:[],dialogueIndex:0,returnMode:'play',toast:'',toastTime:0,phone:{jSkips:0,jGold:false,jLiked:false,kLiked:false,kCanon:false},lastSave:0,pausedFrom:'play',journalScroll:0};
+let state={mode:'title',chapter:0,stage:0,maxUnlocked:0,dialogue:[],dialogueIndex:0,returnMode:'play',toast:'',toastTime:0,phone:{jSkips:0,kSkips:0,kFoundJenya:false,jInboxOpen:false,jLiked:false,kLiked:false,kCanon:false},lastSave:0,pausedFrom:'play',journalScroll:0};
 let players=[
  {id:'j',name:'Женя',x:245,y:535,dir:'down',walk:0,sleep:false,zone:0},
  {id:'k',name:'Катя',x:1035,y:535,dir:'down',walk:0,sleep:false,zone:1}
@@ -116,7 +116,7 @@ let hasSave=loadSave();
 function save(){try{localStorage.setItem(SAVE_KEY,JSON.stringify({maxUnlocked:state.maxUnlocked,chapter:state.chapter,stage:state.stage,log:storyLog.slice(-60)}));state.lastSave=performance.now();hasSave=true;storedStage=state.stage}catch(e){}}
 function setToast(t){state.toast=t;state.toastTime=2.2}
 function addLog(t){storyLog.push(t);if(storyLog.length>80)storyLog.shift();save()}
-function startChapter(n,resume=false){state.chapter=n;state.stage=resume?storedStage:0;storedStage=0;state.maxUnlocked=Math.max(state.maxUnlocked,n);state.mode='chapterIntro';state.dialogue=[];state.phone={jSkips:0,jGold:false,jLiked:false,kLiked:false,kCanon:false};players[0].sleep=false;players[1].sleep=false;
+function startChapter(n,resume=false){state.chapter=n;state.stage=resume?storedStage:0;storedStage=0;state.maxUnlocked=Math.max(state.maxUnlocked,n);state.mode='chapterIntro';state.dialogue=[];state.phone={jSkips:0,kSkips:0,kFoundJenya:false,jInboxOpen:false,jLiked:false,kLiked:false,kCanon:false};players[0].sleep=false;players[1].sleep=false;
  if(n===0){players=[{id:'j',name:'Женя',x:320,y:720,dir:'up',walk:0,sleep:false,zone:0},{id:'k',name:'Катя',x:960,y:720,dir:'up',walk:0,sleep:false,zone:1}];}
  else {players=[{id:'j',name:'Женя',x:sharedStart[0].x,y:sharedStart[0].y,dir:'down',walk:0,sleep:false,zone:-1},{id:'k',name:'Катя',x:sharedStart[1].x,y:sharedStart[1].y,dir:'down',walk:0,sleep:false,zone:-1}];}
  save();}
@@ -177,27 +177,51 @@ function interact(p){if(state.mode==='app'){return}if(state.mode!=='play')return
  const stages=stageData[state.chapter]||[];const wanted=stages[state.stage];if(!wanted){completeChapter();return}const target={x:wanted.x,y:wanted.y};if(dist(p,target)<105){finishStage(wanted)}else{setToast('Подойди ближе: '+wanted.label)}}
 function appAction(key){
  const ph=state.phone;
- // Jenya's feed never contains Katya: scrolling can continue indefinitely.
+ // Jenya endlessly scrolls and never encounters Katya in the ordinary feed.
  if(key==='s'){
   ph.jSkips++;
   const comments=['Не мой человек. Листаем дальше.','Кажется, мы совсем разные.','Пока ничего особенного…','Следующая анкета!'];
-  setToast('Анкета №'+(ph.jSkips+1)+'. '+comments[(ph.jSkips-1)%comments.length]);
+  setToast('Женя листает анкету №'+(ph.jSkips+1)+'. '+comments[(ph.jSkips-1)%comments.length]);
   return;
  }
- // Katya's like is an incoming notification, not a profile in the swipe feed.
+ // Katya scrolls through twelve profiles; the next card is Jenya.
+ if(key==='arrowdown'&&!ph.kFoundJenya&&!ph.kLiked){
+  ph.kSkips++;
+  if(ph.kSkips>=12){
+   ph.kSkips=12;ph.kFoundJenya=true;
+   setToast('Катя пролистала 12 анкет. Следующий профиль — Женя ♥');
+  }else{
+   setToast('Катя пролистала анкету '+ph.kSkips+' из 12');
+  }
+  return;
+ }
+ // The canon joke is only triggered when Katya is already viewing Jenya's card.
+ if(key==='arrowdown'&&ph.kFoundJenya&&!ph.kLiked){ph.kCanon=true;state.mode='canon';return}
+ if(key==='arrowup'&&ph.kFoundJenya&&!ph.kLiked){
+  ph.kLiked=true;
+  setToast('Катя нашла Женю и поставила лайк ♥');
+  checkMutual();
+  return;
+ }
+ if(key==='arrowup'&&!ph.kFoundJenya&&!ph.kLiked){
+  setToast('Пока листаем анкеты вниз — Женя ещё не появился.');
+  return;
+ }
+ // Katya's like arrives separately; Jenya must open it, then answer.
  if(key==='a'){
   if(ph.kLiked&&!ph.jLiked){
-   ph.jLiked=true;
-   setToast('Ты открыл входящий лайк Кати ♥');
-   checkMutual();
+   ph.jInboxOpen=true;
+   setToast('Входящий лайк от Кати. Открой её анкету ♥');
   }else if(!ph.kLiked)setToast('Пока нет входящих лайков.');
   return;
  }
- if(key==='arrowdown'&&!ph.kLiked){ph.kCanon=true;state.mode='canon';return}
- if(key==='arrowup'&&!ph.kLiked){
-  ph.kLiked=true;
-  setToast('Катя поставила Жене лайк ♥');
-  checkMutual();
+ if(key==='w'){
+  if(ph.jInboxOpen&&!ph.jLiked){
+   ph.jLiked=true;ph.jInboxOpen=false;
+   setToast('Женя ответил Кате взаимным лайком ♥');
+   checkMutual();
+  }else if(ph.kLiked&&!ph.jLiked)setToast('Нажми A, чтобы открыть анкету Кати.');
+  else setToast('В ленте пока нет анкеты, которую можно лайкнуть.');
   return;
  }
 }
@@ -213,7 +237,7 @@ function actionKey(k){if(state.mode==='title'){if(k==='enter'||k===' ')startChap
  if(state.mode==='credits'){if(k==='enter'||k===' '){state.mode='title';return}}
  if(state.mode==='journal'){if(k==='escape'||k==='j'){state.mode='play';return}if(k==='arrowdown')state.journalScroll++;if(k==='arrowup')state.journalScroll=Math.max(0,state.journalScroll-1);return}
  if(state.mode==='pause'){if(k==='escape'||k==='enter'){state.mode=state.pausedFrom;return}return}
- if(state.mode==='app'){if(k==='s'||k==='a'||k==='arrowdown'||k==='arrowup')appAction(k);return}
+ if(state.mode==='app'){if(k==='s'||k==='w'||k==='a'||k==='arrowdown'||k==='arrowup')appAction(k);return}
  if(state.mode==='play'){
   if(k==='escape'){state.pausedFrom='play';state.mode='pause';return}
   if(k==='j'){state.mode='journal';state.journalScroll=0;return}
@@ -480,16 +504,29 @@ function drawPhone(){
  drawApartments();rect(0,0,W,H,'#08070b99');
  panel(32,38,580,636,'#211b25','#92745f');panel(668,38,580,636,'#211b25','#92745f');
  const comments=['Обычная анкета.','Кажется, мы совсем разные.','Не цепляет.','Листаем дальше…'];
- const note=state.phone.kLiked&&!state.phone.jLiked;
- drawPhoneCard(58,70,528,562,'ЖЕНЯ','Анкета №'+(state.phone.jSkips+1),comments[state.phone.jSkips%comments.length],false);
- if(note){
+ const ph=state.phone, note=ph.kLiked&&!ph.jLiked;
+ if(ph.jInboxOpen){
+  drawPhoneCard(58,70,528,562,'ЖЕНЯ','КАТЯ, 20','Она поставила тебе лайк. Кажется, вы понравились друг другу ♥',true);
   panel(88,86,468,49,'#63434a','#e1a0a9');
-  txt('♥ НОВЫЙ ВХОДЯЩИЙ ЛАЙК',322,117,16,'#fff0dd','center');
+  txt('♥ ВХОДЯЩИЙ ЛАЙК ОТ КАТИ',322,117,16,'#fff0dd','center');
+ }else{
+  drawPhoneCard(58,70,528,562,'ЖЕНЯ','Анкета №'+(ph.jSkips+1),comments[ph.jSkips%comments.length],false);
+  if(note){
+   panel(88,86,468,49,'#63434a','#e1a0a9');
+   txt('♥ НОВЫЙ ВХОДЯЩИЙ ЛАЙК',322,117,16,'#fff0dd','center');
+  }
  }
- drawPhoneCard(694,70,528,562,'КАТЯ','ЖЕНЯ, 20',state.phone.kLiked?'Ты ему понравился! Лайк отправлен ♥':'Вау, у него такая прикольная фоточка…',true);
- txt(note?'S — дальше листать   |   A — открыть лайк Кати':'S — листать дальше бесконечно',322,651,15,'#f2d5a9','center');
- txt(state.phone.kLiked?'♥ ЛАЙК ОТПРАВЛЕН':'↑ — поставить лайк',958,651,16,'#f2d5a9','center');
- txt('Катя: ↓ — НЕ НАЖИМАТЬ',958,677,13,'#e6a1ac','center');
+ if(ph.kFoundJenya){
+  drawPhoneCard(694,70,528,562,'КАТЯ',ph.kLiked?'ЖЕНЯ, 20 · ЛАЙК ОТПРАВЛЕН':'ЖЕНЯ, 20','Кажется, это тот самый парень…',true);
+ }else{
+  const kComments=['Листаю дальше…','Пока не мой человек.','Следующая анкета!','Интересно, кто будет дальше?'];
+  drawPhoneCard(694,70,528,562,'КАТЯ','Анкета №'+(ph.kSkips+1),kComments[ph.kSkips%kComments.length],false);
+ }
+ txt(ph.jInboxOpen?'W — ответить взаимным лайком':note?'S — листать дальше   |   A — открыть лайк Кати':'S — листать дальше бесконечно',322,651,15,'#f2d5a9','center');
+ if(ph.kLiked)txt('♥ ЛАЙК ОТПРАВЛЕН',958,651,16,'#f2d5a9','center');
+ else if(ph.kFoundJenya)txt('↑ — лайкнуть Женю',958,651,16,'#f2d5a9','center');
+ else txt('↓ — листать · осталось '+(12-ph.kSkips),958,651,16,'#f2d5a9','center');
+ txt(ph.kFoundJenya?'↓ — НЕ НАЖИМАТЬ':'Катя листает анкеты',958,677,13,ph.kFoundJenya?'#e6a1ac':'#8c796a','center');
 }
 function drawPhoneCard(x,y,w,h,who,name,desc,gold){rect(x,y,w,h,'#ddd0c0');rect(x+12,y+12,w-24,h-24,'#f1e7d9');txt('ДАЙВИНЧИК',x+w/2,y+43,18,'#5b4446','center');rect(x+48,y+65,w-96,h-210,gold?'#d8b77b':'#b7a39f');if(gold){const cx=x+w/2,cy=y+184;rect(cx-53,cy-68,106,132,'#f5e4c9');rect(cx-38,cy-58,76,71,'#362a2c');rect(cx-28,cy-39,56,52,'#e8c5ac');rect(cx-44,cy-66,88,35,'#31242a');rect(cx-59,cy+21,118,45,'#26262c');txt('♥',cx,cy+116,52,'#fff0d8','center')}else{const cx=x+w/2,cy=y+160;rect(cx-50,cy-66,100,130,'#84757a');rect(cx-30,cy-48,60,55,'#e4c0aa');rect(cx-38,cy-63,76,30,'#41353a');rect(cx-48,cy-15,16,72,'#42343a');rect(cx+32,cy-15,16,72,'#42343a');rect(cx-50,cy+63,100,10,'#6f6268')}
 txt(name,x+w/2,y+h-113,23,'#493638','center');txt(desc,x+w/2,y+h-83,15,'#705a58','center');rect(x+65,y+h-62,95,38,'#c47b85');rect(x+w-160,y+h-62,95,38,'#6c9a7b');txt('✕',x+112,y+h-35,25,'#fff','center');txt('♥',x+w-112,y+h-35,25,'#fff','center')}
