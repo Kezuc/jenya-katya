@@ -264,19 +264,52 @@ function drawMemory(){drawApartment(0,0,W,H,0);rect(55,195,1170,470,'#201c25aa')
 function drawYardVillage(){drawGarden();rect(0,0,W,170,'#51413e');rect(0,145,W,40,'#ad8e6e');for(let i=0;i<4;i++){const x=65+i*300;rect(x,38,235,128,'#785b4a');rect(x+12,51,211,100,'#ba936f');rect(x+31,74,70,63,'#35424a');rect(x+119,74,78,63,'#503a34')}rect(0,570,W,150,'#71604b');for(let i=0;i<7;i++){rect(60+i*170,585,110,10,'#aa8c68');rect(70+i*170,600,90,7,'#4d6243')}}
 function drawScene(){switch(chapters[state.chapter].scene){case'apartments':drawApartments();break;case'street':drawStreet();break;case'apartment':drawApartment(0,0,W,H,0);break;case'memory':drawMemory();break;case'restaurant':drawRestaurant();break;case'summer':drawApartment(0,0,W,H,1);break;case'yard':drawYardVillage();break;case'celebration':if(state.chapter===7&&state.stage>=4)drawYardVillage();else{drawApartment(0,0,W,H,0);drawPartyDecor()}break;case'kitchen':drawKitchen();break;default:drawApartment(0,0,W,H,0)}}
 function drawPartyDecor(){for(let i=0;i<14;i++){let x=120+i*80,y=155+(i%2)*24;rect(x,y,13,16,['#d98e9d','#e7c37e','#8eafaa'][i%3]);line(x+6,y+16,x+6,y+45,'#ad8f79',1)}rect(405,270,470,9,'#d6b68b');for(let i=0;i<7;i++)rect(425+i*65,280,8,95,'#d6b68b')}
-function drawPlayer(p){const x=Math.round(p.x),y=Math.round(p.y),bob=Math.abs(Math.sin(p.walk))*3*(p.walk%1?1:0);ctx.fillStyle='#0b090d77';ctx.beginPath();ctx.ellipse(x,y+3,19,7,0,0,Math.PI*2);ctx.fill();if(p.sleep){rect(x-18,y-25,36,34,p.id==='k'?'#6c5262':'#4a424b');rect(x-13,y-35,26,21,'#e7d4bf');rect(x-12,y-39,25,10,p.id==='k'?'#32242e':'#3e2d2b');txt('z z',x+22,y-45,17,'#e7d4bf');return}
- const girl=p.id==='k';let by=y-bob;const front=p.dir==='down',back=p.dir==='up',side=p.dir==='left'||p.dir==='right';
- // legs / wide trousers
- rect(x-12,by-17,11,23,'#242329');rect(x+1,by-17,12,23,'#242329');rect(x-13,by+3,13,7,'#17171d');rect(x+1,by+3,14,7,'#17171d');rect(x-14,by+6,15,4,'#39333a');rect(x+1,by+6,16,4,'#39333a');
- // body
- rect(x-16,by-48,32,34,girl?'#26252b':'#17171d');rect(x-19,by-44,8,29,girl?'#28242b':'#19191f');rect(x+11,by-44,8,29,girl?'#28242b':'#19191f');
- if(!girl){rect(x-19,by-44,3,23,'#dedede');rect(x-13,by-44,3,23,'#dedede');rect(x+10,by-44,3,23,'#dedede');rect(x+16,by-44,3,23,'#dedede');rect(x-8,by-51,16,6,'#343039')}
- // head, hair
- rect(x-11,by-70,22,24,'#e8c3ab');rect(x-14,by-75,28,16,girl?'#2a2029':'#332723');rect(x-14,by-66,5,20,girl?'#2a2029':'#332723');rect(x+9,by-66,5,20,girl?'#2a2029':'#332723');rect(x-10,by-77,21,6,girl?'#352630':'#49342d');
- if(girl){rect(x-16,by-53,6,36,'#2c202a');rect(x+10,by-53,6,36,'#2c202a');rect(x-16,by-22,7,10,'#2c202a');rect(x+9,by-22,7,10,'#2c202a')}else{rect(x-12,by-78,9,5,'#4a342d');rect(x+2,by-79,10,6,'#4a342d')}
- if(front||side){const eyeX=side?(p.dir==='left'?x-5:x+4):x-6;rect(eyeX,by-62,3,3,'#34252a');if(!side)rect(x+4,by-62,3,3,'#34252a');rect(x-2,by-53,4,2,'#b77e75')}
- if(back){rect(x-12,by-69,24,19,girl?'#2b202b':'#3b2a25');}
-}
+// ===== Персонажи: пиксельные спрайты 32×48, масштаб ×2 =====
+const sprCache={};
+function sprite(id,dir,f=0,emo='smile'){const key=id+dir+f+emo;if(sprCache[key])return sprCache[key];
+if(dir==='right'){const c=document.createElement('canvas');c.width=32;c.height=48;const q=c.getContext('2d');q.translate(32,0);q.scale(-1,1);q.drawImage(sprite(id,'left',f,emo),0,0);return sprCache[key]=c}
+const c=document.createElement('canvas');c.width=32;c.height=48;const g=c.getContext('2d'),k=id==='k',side=dir==='left',back=dir==='up',walk=f<4,st=walk?[1,0,-1,0][f]:0,b=walk?f%2:f===5?1:0;
+const R=(x,y,w,h,col)=>{g.fillStyle=col;g.fillRect(x,y,w,h)};
+const S=(y,rows,col,cx=16)=>rows.forEach((w,i)=>R(cx-(w>>1),y+i,w,1,col));
+const skin='#f0c7a8',skinD='#d49d86',hair=k?'#34222b':'#4a3128',hairL=k?'#66414d':'#7d5540',top=k?'#2c2933':'#24222b',topL='#48424f',topD='#18161e',pant=k?'#77767f':'#2a2831',pantL=k?'#9c9ba3':'#423e4b',pantD=k?'#55545f':'#19171f';
+// волосы Кати за спиной
+if(k&&!back){const sw=st;S(12,[14,16,16,16,16,16,18,18,18,18,18,18,18,16,16,14,12,8],hair,side?18+sw:16)}
+// ноги и широкие брюки
+const leg=(x,s,far)=>{const lift=s>0?2:0;for(let y=0;y<12-lift;y++){const w=6+(y>5?1:0)+(y>9?1:0);R(x-(w>>1)+(side?Math.round(s*y/3):0),31+y,w,1,far?pantD:pant);if(!far)R(x-(w>>1)+1+(side?Math.round(s*y/3):0),31+y,1,1,pantL)}const fx=x+(side?Math.round(s*3.6)-2:0);R(fx-3,43-lift,7,2,'#3a2f38');R(fx-3,45-lift,7,1,'#8d8290')};
+if(side){leg(16,-st,true);leg(16,st,false)}else{leg(13,st,false);leg(19,-st,false);R(16,34,1,8,pantD)}
+// корпус
+const t=20+b;S(t,side?[6,9,10,10,11,11,11,11,11,12,12,11]:[8,14,15,14,14,14,14,14,14,15,15,14],top);
+if(!side){R(10,t+3,1,7,topL);R(20,t+4,1,6,topD);R(12,t+9,3,1,topD);R(18,t+7,2,1,topL)}
+if(!k&&!back&&!side){R(12,t+8,8,3,topD);R(13,t+8,6,1,topL);R(14,t+1,1,4,'#b9b5c0');R(17,t+1,1,4,'#b9b5c0')}
+if(!k)S(t-1,back?[10,12,10,8]:[10,6],topL,side?17:16);
+if(k){R(side?11:12,t+11,side?10:8,1,pantD);if(!back){const bx=side?12:15;R(bx-2,t+11,2,2,'#c9c8cf');R(bx+2,t+11,2,2,'#c9c8cf');R(bx,t+11,2,1,'#e6e5ea');R(bx,t+12,1,3,'#c9c8cf');R(bx+1,t+12,1,2,'#aaa9b2')}}
+// руки
+const arm=(x,sw,o)=>{const len=13;for(let y=0;y<len;y++){const dx=Math.round(sw*y/5)+(side?0:(y>4?o:0)),sleeve=!k||y<5;R(x+dx,t+1+y,k&&!sleeve?3:4,1,sleeve?top:skin);if(sleeve)R(x+dx,t+1+y,1,1,topL);if(!k&&y<9){R(x+dx+1,t+1+y,1,1,'#f1eef2');R(x+dx+(side?3:2+(o>0?1:0)),t+1+y,1,1,'#d5d1da')}}const dx=Math.round(sw*len/5)+(side?0:o);if(!k)R(x+dx,t+13,4,1,topD);R(x+dx+1,t+14,2,2,skin);R(x+dx+1,t+16,2,1,skinD)};
+if(side)arm(14,-st*1.6,0);else{arm(6,st*.5,-1);arm(22,-st*.5,1)}
+// голова
+const hx=side?15:16,h=6+b;
+S(h,[8,12,14,14,14,14,14,14,14,12,12,10,8,4],skin,hx);R(hx-3,h+13,6,1,skinD);
+if(!side&&!back){R(hx-8,h+7,1,3,skin);R(hx+7,h+7,1,3,skin)}
+// причёска
+if(back){S(h-2,[8,12,14,16,16,16,16,16,16,14,14,12],hair,16);if(k){S(h+10,[16,16,18,18,18,18,18,18,18,16,16,14,14,12,8],hair,16+(st>>0));for(const x of[10,13,18,21]){R(x+st,h+8,1,14,hairL);R(x+1+st,h+17,1,6,'#22161d')}}R(12,h+1,5,1,hairL);R(11,h+3,1,4,hairL)}
+else{S(h-2,[8,12,14,16,16,16],hair,hx);R(hx-4,h-1,5,1,hairL);R(hx+3,h+1,2,1,hairL);
+if(side){R(hx+1,h+3,7,9,hair);R(hx-7,h+3,4,2,hair);if(k){for(let y=0;y<18;y++)R(hx+3+(y>8?st:0),h+8+y,y>14?3:5,1,hair);R(hx+5,h+6,1,17,hairL)}else R(hx+5,h+11,2,1,hair)}
+else{R(hx-7,h+3,2,k?15:6,hair);R(hx+5,h+3,2,k?15:6,hair);if(k){R(hx-5,h+3,4,2,hair);R(hx-1,h+3,6,1,hair);R(hx+3,h+4,2,1,hair);R(hx-8,h+9,1,13,hairL);R(hx+7,h+10,1,11,hairL)}else{R(hx-5,h+3,9,1,hair);R(hx-4,h+4,3,1,hair);R(hx+1,h+4,2,1,hair);R(hx+2,h-3,3,1,hair)}}}
+// лицо
+if(!back){const eyes=side?[hx-5]:[hx-4,hx+2],ey=h+7,ink='#2c1c24';
+for(const x of eyes){if(emo==='sleepy'||emo==='blink')R(x,ey+1,2,1,ink);else if(emo==='happy'){R(x,ey,2,1,ink);R(x-1,ey+1,1,1,ink);R(x+2,ey+1,1,1,ink)}else if(emo==='love'){R(x-1,ey,1,1,'#d9566f');R(x+1,ey,1,1,'#d9566f');R(x-1,ey+1,3,1,'#d9566f');R(x,ey+2,1,1,'#d9566f')}else{const tall=emo==='surprise'?3:2;R(x,ey-(tall-2),2,tall,ink);R(x,ey-(tall-2),1,1,'#fff')}
+if(emo==='sad'){R(x,ey-2,1,1,hair);R(x+1,ey-3,1,1,hair);R(x,ey+2,1,2,'#8fc4e8')}if(k&&emo!=='love')R(x+(x<hx?-1:2),ey,1,1,ink)}
+const mx=side?hx-5:hx-1,m=h+11,lip='#a8515c';
+if(emo==='surprise')R(mx,m,2,2,lip);else if(emo==='sad'){R(mx,m,2,1,lip);R(mx-1,m+1,1,1,lip);R(mx+2,m+1,1,1,lip)}else if(emo==='neutral'||emo==='sleepy')R(mx,m,2,1,lip);else{R(mx,m+1,2,1,lip);R(mx-1,m,1,1,lip);R(mx+2,m,1,1,lip)}
+const bl=emo==='shy'||emo==='love'?'#e5747f':k?'#eaa29a':null;if(bl){R(eyes[0]-1,h+10,2,1,bl);if(!side)R(eyes[1]+1,h+10,2,1,bl)}}
+// обводка
+const d=g.getImageData(0,0,32,48),a=d.data,o=a.slice();for(let y=0;y<48;y++)for(let x=0;x<32;x++){const i=(y*32+x)*4;if(o[i+3])continue;if([[1,0],[-1,0],[0,1],[0,-1]].some(([u,v])=>x+u>=0&&x+u<32&&y+v>=0&&y+v<48&&o[((y+v)*32+x+u)*4+3]))a.set([30,18,30,235],i)}g.putImageData(d,0,0);return sprCache[key]=c}
+function drawPlayer(p){const x=Math.round(p.x),y=Math.round(p.y),now=performance.now();ctx.imageSmoothingEnabled=false;
+if(p.sleep){ctx.drawImage(sprite(p.id,'down',4,'sleepy'),4,2,24,22,x-24,y-52,48,44);rect(x-34,y-10,68,46,p.id==='k'?'#e7a7b4':'#3f5c86');rect(x-34,y-10,68,8,p.id==='k'?'#fff0ea':'#cdd8ea');txt('z z',x+28,y-45,17,'#e7d4bf');return}
+ctx.fillStyle='#0b090d66';ctx.beginPath();ctx.ellipse(x,y+7,18,6,0,0,Math.PI*2);ctx.fill();
+if(p._w!==p.walk){p._w=p.walk;p._t=now}const moving=now-(p._t||-999)<90,f=moving?Math.floor(p.walk*.8)%4:4+Math.floor(now/700)%2;
+const emo=p.emo||((now+(p.id==='k'?1300:0))%3800<130?'blink':'smile');
+ctx.drawImage(sprite(p.id,p.dir||'down',f,emo),x-32,y-83,64,96)}
 function drawHotspots(){if(state.chapter===0)return;const data=stageData[state.chapter]||[],s=data[state.stage];if(!s)return;const pulse=.5+.5*Math.sin(performance.now()/210);ctx.save();ctx.globalAlpha=.45+.35*pulse;ctx.strokeStyle=C.gold;ctx.lineWidth=3;ctx.setLineDash([9,7]);ctx.beginPath();ctx.arc(s.x,s.y,42+pulse*5,0,Math.PI*2);ctx.stroke();ctx.restore();rect(s.x-4,s.y-4,8,8,C.gold);panel(24,628,360,61,'#211b23','#92745c');txt('ЦЕЛЬ',43,651,12,'#d9b78c');txt(s.label,43,676,19,C.cream)}
 function drawHud(){const ch=chapters[state.chapter];panel(20,18,390,68,'#18151dcf','#7d665c');txt(`ГЛАВА ${state.chapter+1} / ${chapters.length}`,39,42,12,'#d7b98f');txt(ch.title,39,68,22,'#f4e3cf');panel(930,18,330,68,'#18151dcf','#7d665c');txt(ch.date,1194,47,17,'#f0d7b9','right');txt(ch.place,1194,68,12,'#bca99a','right');if(state.mode==='play'&&state.toastTime>0){panel(420,25,440,48,'#17131bdc','#967d68');txt(state.toast,640,55,17,'#f8e6ce','center')}}
 function drawProgress(){if(state.chapter===0){txt('Женя: WASD · E',42,700,14,'#e7cdb5');txt('Катя: стрелки · Enter',1238,700,14,'#e7cdb5','right')}else{txt('WASD / E — Женя',42,700,14,'#e7cdb5');txt('Стрелки / Enter — Катя',1238,700,14,'#e7cdb5','right')}}
