@@ -147,13 +147,22 @@ function appAction(key){const ph=state.phone;
  if(key==='arrowdown'&&!ph.kLiked){if(kFound()){ph.kCanon=true;state.mode='canon'}else ph.kSeen=(ph.kSeen||0)+1;return}
  if(key==='arrowup'&&!ph.kLiked){if(!kFound()){setToast('Пока листаем анкеты стрелкой ↓');return}ph.kLiked=true;ph.jGold=true;setToast('Катя поставила Жене лайк ♥ Жене пришла золотая анкета.');checkMutual()}}
 const J_NAMES=['Алина, 20','Маша, 19','Соня, 21','Даша, 20','Лера, 19','Полина, 22','Вика, 20','Оля, 21'],K_NAMES=['Артём, 21','Даня, 20','Илья, 22','Кирилл, 19','Максим, 21','Егор, 20','Никита, 23','Роман, 22','Тимур, 23'],BIOS=['Люблю гулять и кофе.','Ищу, с кем посмотреть фильм.','Пиши первым.','Не знаю, что тут писать.','Обожаю котиков.','Играю по вечерам.','Просто скучно.'];
-function checkMutual(){if(state.phone.jLiked&&state.phone.kLiked){state.mode='meetStart';save()}}
+function checkMutual(){if(state.phone.jLiked&&state.phone.kLiked){state.mode='cine';cineStart=performance.now();save()}}
+let cineStart=0;
+// Финал пролога: оба засыпают, камера приближается, экран гаснет, титры
+function drawCine(){const t=(performance.now()-cineStart)/1000,k=v=>Math.max(0,Math.min(1,v));
+ if(t<1.2){drawPhone();rect(0,0,W,H,`rgba(0,0,0,${k((t-.6)/.6)})`);return}
+ const u=k((t-1.2)/6),e=u*u*(3-2*u),z=1+.55*e,cx=640+(635-640)*e,cy=360+(300-360)*e;
+ ctx.save();ctx.translate(640,360);ctx.scale(z,z);ctx.translate(-cx,-cy);drawApartments();players.forEach(p=>{p.sleep=true;drawPlayer(p)});ctx.restore();
+ rect(0,0,W,H,`rgba(0,0,0,${Math.max(1-k((t-1.2)/1),k((t-4.5)/3))})`);
+ ctx.save();ctx.globalAlpha=k((t-8)/2);txt('Так и началась наша история',640,350,44,'#f6e3c5','center');ctx.globalAlpha=k((t-11)/1);txt('Нажмите Enter',640,640,18,'#8d8378','center');ctx.restore()}
 function beginPlay(){if(state.chapter===0){state.mode='entering';setToast('Оба возвращаются домой после долгого дня…')}else state.mode='play';}
 function actionKey(k){if(state.mode==='title'){if(k==='enter'||k===' ')startChapter(hasSave?state.chapter:0,hasSave);if(k==='c')state.mode='chapterSelect';return}
  if(state.mode==='chapterSelect'){if(k==='escape'||k==='backspace'){state.mode='title';return}const digit=Number(k);if(Number.isInteger(digit)&&digit>=1&&digit<=chapters.length){startChapter(digit-1,false);return}return}
  if(state.mode==='chapterIntro'){if(k==='enter'||k===' ')beginPlay();return}
  if(state.mode==='dialogue'){if(k==='enter'||k===' '||k==='e'){advanceDialogue()}return}
  if(state.mode==='canon'){if(k==='arrowup'||k==='enter'){state.mode='app';state.phone.kCanon=false;setToast('Правильно. Не ломаем канон ♥')}return}
+ if(state.mode==='cine'){if((k==='enter'||k===' ')&&performance.now()-cineStart>11000)state.mode='meetStart';return}
  if(state.mode==='meetStart'){if(k==='enter'||k===' '){startChapter(1);return}}
  if(state.mode==='chapterComplete'){if(k==='enter'||k===' '){nextChapter();return}}
  if(state.mode==='credits'){if(k==='enter'||k===' '){state.mode='title';return}}
@@ -303,8 +312,16 @@ function drawChapterSelect(){drawMenuBackdrop();panel(75,35,1130,650,'#1b1721f2'
  button(440,610,400,48,'НАЗАД В ГЛАВНОЕ МЕНЮ',()=>state.mode='title');}
 function drawChapterIntro(){drawScene();rect(0,0,W,H,'#0c0a10b8');panel(230,125,820,470,'#211b25','#9b7c67');txt(`ГЛАВА ${state.chapter+1}`,640,177,14,'#d9b589','center');txt(chapters[state.chapter].title,640,230,32,'#f2e1cd','center');txt(chapters[state.chapter].date,640,266,18,'#d8b8a0','center');wrapText(chapters[state.chapter].intro,640,330,690,31,20,'#e6d7c5','center');button(440,490,400,58,'НАЧАТЬ ГЛАВУ',beginPlay,true);}
 function drawDialogue(){drawScene();for(const p of players)drawPlayer(p);drawHud();rect(0,0,W,H,'#08060b30');panel(80,505,1120,178,'#201b25','#a2836a');const d=state.dialogue[state.dialogueIndex]||{speaker:'',text:''};txt(d.speaker.toUpperCase(),112,540,14,d.speaker==='Катя'?'#e5a6b3':'#d7b585');wrapText(d.text,112,580,1040,32,22,'#f4e6d4');txt('ПРОБЕЛ / E / ENTER — продолжить',1160,658,13,'#bca99a','right')}
-function drawPhone(){drawApartments();rect(0,0,W,H,'#08070b99');panel(32,38,580,636,'#211b25','#92745f');panel(668,38,580,636,'#211b25','#92745f');drawPhoneCard(58,70,528,562,'ЖЕНЯ',state.phone.jGold?'КАТЯ, 20':J_NAMES[state.phone.jSkips%8],state.phone.jGold?'Золотая анкета. Кажется, это она…':BIOS[state.phone.jSkips*3%7],state.phone.jGold,state.phone.jGold?KT_PHOTO:jPhoto());
-drawPhoneCard(694,70,528,562,'КАТЯ',kFound()?'ЖЕНЯ, 20':K_NAMES[(state.phone.kSeen||0)%9],kFound()?'Вау, у него такая прикольная фоточка…':BIOS[((state.phone.kSeen||0)*5+2)%7],kFound(),kFound()?ZH_PHOTO:kPhoto());txt(state.phone.jGold?'W — поставить лайк':'S — пропустить анкету',322,651,16,'#f2d5a9','center');txt(kFound()?'↑ — поставить лайк':'↓ — следующая анкета',958,651,16,'#f2d5a9','center');if(kFound())txt('Катя: ↓ — НЕ НАЖИМАТЬ',958,677,13,'#e6a1ac','center')}
+function drawPhone(){drawApartments();rect(0,0,W,H,'#08070b99');panel(32,38,580,636,'#211b25','#92745f');panel(668,38,580,636,'#211b25','#92745f');drawPhoneCard(58,70,528,562,'ЖЕНЯ',state.phone.jGold?'КАТЯ, 20':J_NAMES[state.phone.jSkips%8],state.phone.jGold?'Золотая анкета. Кажется, это она…':BIOS[state.phone.jSkips*3%7],state.phone.jGold,state.phone.jGold?KT_PHOTO:jPhoto());if(state.phone.jGold)goldFx(58,70,528,562);
+drawPhoneCard(694,70,528,562,'КАТЯ',kFound()?'ЖЕНЯ, 20':K_NAMES[(state.phone.kSeen||0)%9],kFound()?'Вау, у него такая прикольная фоточка…':BIOS[((state.phone.kSeen||0)*5+2)%7],kFound(),kFound()?ZH_PHOTO:kPhoto());if(kFound())goldFx(694,70,528,562);txt(state.phone.jGold?'W — поставить лайк':'S — пропустить анкету',322,651,16,'#f2d5a9','center');txt(kFound()?'↑ — поставить лайк':'↓ — следующая анкета',958,651,16,'#f2d5a9','center');if(kFound())txt('Катя: ↓ — НЕ НАЖИМАТЬ',958,677,13,'#e6a1ac','center')}
+// Сияние и блёстки вокруг золотой анкеты
+function goldFx(x,y,w,h){const t=performance.now()/1000,cx=x+w/2,cy=y+h/2;ctx.save();
+ctx.shadowColor='#ffd36a';ctx.shadowBlur=30+14*Math.sin(t*3);ctx.strokeStyle='#ffe09a';ctx.lineWidth=5;for(let i=0;i<2;i++)ctx.strokeRect(x,y,w,h);ctx.shadowBlur=8;
+for(let i=0;i<70;i++){const life=(t*(.35+(i%7)*.05)+i*.618)%1,side=i%4,pos=(i*.377)%1,
+ sx=side<2?x+pos*w:side===2?x:x+w,sy=side>1?y+pos*h:side?y+h:y,d=life*(30+(i%5)*12),len=Math.hypot(sx-cx,sy-cy)||1,
+ px=sx+(sx-cx)/len*d+Math.sin(t*2+i)*4,py=sy+(sy-cy)/len*d+life*life*18,r=(2+(i%4))*Math.sin(life*Math.PI);
+ ctx.globalAlpha=1-life*.6;ctx.fillStyle=['#fff6d5','#ffd36a','#ffb3c7'][i%3];ctx.fillRect(px-r,py-1,r*2,2);ctx.fillRect(px-1,py-r,2,r*2)}
+ctx.restore()}
 function drawPhoneCard(x,y,w,h,who,name,desc,gold,photo){rect(x,y,w,h,'#ddd0c0');rect(x+12,y+12,w-24,h-24,'#f1e7d9');txt('ДАЙВИНЧИК',x+w/2,y+43,18,'#5b4446','center');rect(x+48,y+65,w-96,h-210,gold?'#d8b77b':'#b7a39f');if(photo){rect(x+48,y+65,w-96,h-210,gold?'#d8b77b':'#2a2228');if(photo.complete&&photo.width){const q=Math.min((w-96)/photo.width,(h-210)/photo.height),pw=photo.width*q,ph=photo.height*q;ctx.imageSmoothingEnabled=true;ctx.drawImage(photo,x+w/2-pw/2,y+65+(h-210-ph)/2,pw,ph);ctx.imageSmoothingEnabled=false}}else if(gold){const cx=x+w/2,cy=y+184;rect(cx-53,cy-68,106,132,'#f5e4c9');rect(cx-38,cy-58,76,71,'#362a2c');rect(cx-28,cy-39,56,52,'#e8c5ac');rect(cx-44,cy-66,88,35,'#31242a');rect(cx-59,cy+21,118,45,'#26262c');txt('♥',cx,cy+116,52,'#fff0d8','center')}else{const cx=x+w/2,cy=y+160;rect(cx-50,cy-66,100,130,'#84757a');rect(cx-30,cy-48,60,55,'#e4c0aa');rect(cx-38,cy-63,76,30,'#41353a');rect(cx-48,cy-15,16,72,'#42343a');rect(cx+32,cy-15,16,72,'#42343a');rect(cx-50,cy+63,100,10,'#6f6268')}
 txt(name,x+w/2,y+h-113,23,'#493638','center');txt(desc,x+w/2,y+h-83,15,'#705a58','center');rect(x+65,y+h-62,95,38,'#c47b85');rect(x+w-160,y+h-62,95,38,'#6c9a7b');txt('✕',x+112,y+h-35,25,'#fff','center');txt('♥',x+w-112,y+h-35,25,'#fff','center')}
 let canonT=0,canonSeen=0;
@@ -329,6 +346,7 @@ function render(){uiButtons=[];ctx.clearRect(0,0,W,H);
  if(state.mode==='dialogue'){drawDialogue();return}
  if(state.mode==='app'){drawPhone();return}
  if(state.mode==='canon'){drawCanon();return}
+ if(state.mode==='cine'){drawCine();return}
  if(state.mode==='meetStart'){drawMeetStart();return}
  if(state.mode==='chapterComplete'){drawComplete();return}
  if(state.mode==='pause'){drawPause();return}
