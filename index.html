@@ -152,16 +152,17 @@ let cineStart=0;
 
 const MEMORY_QUESTIONS=[
  {question:'Где началось ваше знакомство?',options:['В Дайвинчике','На работе','На улице'],answer:0,fact:'31 октября 2025 года вы нашли друг друга в Дайвинчике.'},
+ {question:'Кто написал первым?',options:['Катя','Женя','Вы написали одновременно'],answer:0,fact:'Первой написала Катя ♥'},
  {question:'Какого числа вы поставили друг другу лайки?',options:['7 ноября 2025','31 октября 2025','10 декабря 2025'],answer:1,fact:'Это произошло 31 октября 2025 года — вечер, с которого всё началось.'},
- {question:'Почему встретиться сразу не получилось?',options:['Женю задерживала работа','Вы жили в разных городах','Вы потеряли переписку'],answer:0,fact:'Жене не удавалось выбраться из-за работы, поэтому вы продолжали общаться онлайн.'},
+ {question:'Почему вы не могли встретиться сразу?',options:['Не помню…','Женя украл Катю и взял её в заложники','Женя встречался на тот момент с шефом Димой','Катя в те дни много пукала'],answer:2,fact:'Вот такие были обстоятельства… Шеф Дима тоже попал в историю 😄'},
  {question:'Когда вы впервые увиделись вживую?',options:['31 октября 2025','5 ноября 2025','7 ноября 2025'],answer:2,fact:'Вечером 7 ноября 2025 года состоялась ваша первая встреча.'},
- {question:'Где вы договорились встретиться?',options:['У ТЦ «Пассаж» в Екатеринбурге','В парке у дома','В ресторане'],answer:0,fact:'Вы встретились возле ТЦ «Пассаж» в Екатеринбурге.'},
- {question:'Что особенно запомнилось Жене при первой встрече?',options:['Скромная милая улыбка Кати','Яркая красная куртка','Необычная причёска'],answer:0,fact:'Женя запомнил именно её милую, скромную улыбку.'},
+ {question:'Где вы впервые встретились?',options:['У ТРЦ «Гринвич»','В Сосновке, ХМАО','У ТЦ «Пассаж» в Екатеринбурге'],answer:2,fact:'Вы встретились возле ТЦ «Пассаж» в Екатеринбурге.'},
+ {question:'Что я о ней подумал?',options:['Какая милая скромная девочка с красивой улыбкой','Я съем её','Хм, а если из неё сделать мясной рулетик'],accepted:[0,1],specialAnswers:{1:'Это тоже верно :) Но это будет потом'},wrongFeedback:'Женя, ну не мясной же рулетик 😅',fact:'Какая милая, скромная девочка с красивой улыбкой. Именно такой Женя запомнил Катю при первой встрече.'},
  {question:'Что Катя сказала при первой встрече?',options:['«Если что-то не нравится, давай сразу лучше разойдёмся»','«Давай больше не будем переписываться»','«Я тебя уже где-то видела»'],answer:0,fact:'Катя немного волновалась и предложила сразу честно сказать, если что-то не понравится.'}
 ];
-function startMemoryQuest(){state.memoryIndex=0;state.memoryAnswered=false;state.memoryWrong=false;state.mode='memoryIntro';players.forEach(p=>{p.sleep=false;p.dir='down'});}
-function answerMemoryQuestion(index){const q=MEMORY_QUESTIONS[state.memoryIndex];if(!q||state.memoryAnswered)return;if(index===q.answer){state.memoryAnswered=true;state.memoryWrong=false;setToast('Верно! Воспоминание восстановлено ♥')}else{state.memoryWrong=true;setToast('Не совсем. Попробуй ещё раз.')}}
-function nextMemoryQuestion(){if(!state.memoryAnswered)return;if(state.memoryIndex<MEMORY_QUESTIONS.length-1){state.memoryIndex++;state.memoryAnswered=false;state.memoryWrong=false;}else state.mode='memoryComplete';}
+function startMemoryQuest(){state.memoryIndex=0;state.memoryAnswered=false;state.memoryWrong=false;state.memoryFeedback='';state.mode='memoryIntro';players.forEach(p=>{p.sleep=false;p.dir='down'});}
+function answerMemoryQuestion(index){const q=MEMORY_QUESTIONS[state.memoryIndex];if(!q||state.memoryAnswered)return;const accepted=q.accepted||[q.answer];if(accepted.includes(index)){state.memoryAnswered=true;state.memoryWrong=false;state.memoryFeedback=(q.specialAnswers&&q.specialAnswers[index])||q.fact;setToast('Верно! Воспоминание восстановлено ♥')}else{state.memoryWrong=true;setToast(q.wrongFeedback||'Не совсем. Попробуй ещё раз.')}}
+function nextMemoryQuestion(){if(!state.memoryAnswered)return;if(state.memoryIndex<MEMORY_QUESTIONS.length-1){state.memoryIndex++;state.memoryAnswered=false;state.memoryWrong=false;state.memoryFeedback='';}else state.mode='memoryComplete';}
 function goToMeetStart(){players=[{id:'j',name:'Женя',x:445,y:520,dir:'down',walk:0,sleep:false,zone:-1},{id:'k',name:'Катя',x:835,y:520,dir:'down',walk:0,sleep:false,zone:-1}];state.mode='meetStart';}
 
 // Финал пролога: оба засыпают, камера приближается, экран гаснет, титры
@@ -179,7 +180,7 @@ function actionKey(k){if(state.mode==='title'){if(k==='enter'||k===' ')startChap
  if(state.mode==='canon'){if(k==='arrowup'||k==='enter'){state.mode='app';state.phone.kCanon=false;setToast('Правильно. Не ломаем канон ♥')}return}
  if(state.mode==='cine'){if((k==='enter'||k===' ')&&performance.now()-cineStart>11000)startMemoryQuest();return}
  if(state.mode==='memoryIntro'){if(k==='enter'||k===' '){state.mode='memoryQuiz';return}}
- if(state.mode==='memoryQuiz'){if(k==='1'||k==='2'||k==='3')answerMemoryQuestion(Number(k)-1);if((k==='enter'||k===' ')&&state.memoryAnswered)nextMemoryQuestion();return}
+ if(state.mode==='memoryQuiz'){if(k==='1'||k==='2'||k==='3'||k==='4')answerMemoryQuestion(Number(k)-1);if((k==='enter'||k===' ')&&state.memoryAnswered)nextMemoryQuestion();return}
  if(state.mode==='memoryComplete'){if(k==='enter'||k===' '){goToMeetStart();return}}
  if(state.mode==='meetStart'){if(k==='enter'||k===' '){startChapter(1);return}}
  if(state.mode==='chapterComplete'){if(k==='enter'||k===' '){nextChapter();return}}
@@ -359,7 +360,7 @@ function drawMemoryIntro(){
  txt('надо вспомнить, как это было!',640,270,30,'#f2e2cf','center');
  wrapText('Вы пока ещё в разных квартирах. Впереди небольшое испытание: вспомнить, где всё началось, почему встреча отложилась и что произошло 7 ноября.',640,350,700,34,20,'#e1d1c0','center');
  txt('За каждый правильный ответ откроется фрагмент вашей истории.',640,455,16,'#c7b4a1','center');
- button(440,515,400,58,'НАЧАТЬ ВОСПОМИНАНИЯ',()=>{state.memoryIndex=0;state.memoryAnswered=false;state.memoryWrong=false;state.mode='memoryQuiz'},true);
+ button(440,515,400,58,'НАЧАТЬ ВОСПОМИНАНИЯ',()=>{state.memoryIndex=0;state.memoryAnswered=false;state.memoryWrong=false;state.memoryFeedback='';state.mode='memoryQuiz'},true);
 }
 function memoryChoice(y,label,index){
  const x=245,w=790,h=70,hot=pointer.x>=x&&pointer.x<=x+w&&pointer.y>=y&&pointer.y<=y+h;
@@ -374,13 +375,13 @@ function drawMemoryQuiz(){
  txt('ВОПРОС '+(state.memoryIndex+1)+' ИЗ '+MEMORY_QUESTIONS.length,640,132,13,'#bda995','center');
  wrapText(q.question,640,195,830,38,27,'#f2e2cf','center');
  if(!state.memoryAnswered){
-  q.options.forEach((option,i)=>memoryChoice(245+i*88,option,i));
-  if(state.memoryWrong)txt('Не совсем — попробуй ещё раз. Ошибиться не страшно ♥',640,535,16,'#e7a5b0','center');
-  txt('Выбери один из трёх вариантов: нажми на него или клавишу 1, 2, 3.',640,610,14,'#bba995','center');
+  const choiceTop=q.options.length>=4?220:245,choiceGap=q.options.length>=4?78:88;q.options.forEach((option,i)=>memoryChoice(choiceTop+i*choiceGap,option,i));
+  if(state.memoryWrong)txt(q.wrongFeedback||'Не совсем — попробуй ещё раз. Ошибиться не страшно ♥',640,570,15,'#e7a5b0','center');
+  txt('Выбери вариант мышью или нажми соответствующую клавишу 1–'+q.options.length+'.',640,625,14,'#bba995','center');
  }else{
   panel(245,255,790,190,'#30262e','#987b67');
   txt('ВОСПОМИНАНИЕ ВОССТАНОВЛЕНО ♥',640,300,15,'#e5bf88','center');
-  wrapText(q.fact,640,350,700,30,20,'#f0e2d2','center');
+  wrapText(state.memoryFeedback||q.fact,640,350,700,30,20,'#f0e2d2','center');
   button(440,490,400,58,state.memoryIndex===MEMORY_QUESTIONS.length-1?'ЗАВЕРШИТЬ ВОСПОМИНАНИЯ':'СЛЕДУЮЩЕЕ ВОСПОМИНАНИЕ',nextMemoryQuestion,true);
  }
 }
