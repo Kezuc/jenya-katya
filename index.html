@@ -187,6 +187,14 @@ const MEMORY_QUESTIONS=[
 function startMemoryQuest(){state.memoryIndex=0;state.memoryAnswered=false;state.memoryWrong=false;state.memoryFeedback='';state.mode='memoryIntro';players.forEach(p=>{p.sleep=false;p.dir='down'});}
 function answerMemoryQuestion(index){const q=MEMORY_QUESTIONS[state.memoryIndex];if(!q||state.memoryAnswered)return;const accepted=q.accepted||[q.answer];if(accepted.includes(index)){state.memoryAnswered=true;state.memoryWrong=false;state.memoryFeedback=(q.specialAnswers&&q.specialAnswers[index])||q.fact;setToast('Верно! Воспоминание восстановлено ♥')}else{state.memoryWrong=true;setToast(q.wrongFeedback||'Не совсем. Попробуй ещё раз.')}}
 function nextMemoryQuestion(){if(!state.memoryAnswered)return;if(state.memoryIndex<MEMORY_QUESTIONS.length-1){state.memoryIndex++;state.memoryAnswered=false;state.memoryWrong=false;state.memoryFeedback='';}else state.mode='memoryComplete';}
+const packingItems=[
+ {id:'j-phone',owner:'j',name:'Телефон',x:170,y:505,main:true},{id:'j-keys',owner:'j',name:'Ключи',x:520,y:520,main:true},{id:'j-wallet',owner:'j',name:'Кошелёк',x:350,y:330,main:true},{id:'j-shirt',owner:'j',name:'Чистая футболка',x:90,y:300,main:true},{id:'j-sock',owner:'j',name:'Второй носок',x:565,y:620,main:true},{id:'j-deo',owner:'j',name:'Дезодорант',x:280,y:600,main:true},
+ {id:'j-mug',owner:'j',name:'Кружка с кофе прошлой недели',x:470,y:270},{id:'j-remote',owner:'j',name:'Пульт',x:120,y:430},{id:'j-bag',owner:'j',name:'Пакет с пакетами',x:390,y:610},
+ {id:'k-phone',owner:'k',name:'Телефон',x:800,y:505,main:true},{id:'k-bag',owner:'k',name:'Сумочка',x:1120,y:570,main:true},{id:'k-keys',owner:'k',name:'Ключи',x:940,y:320,main:true},{id:'k-clothes',owner:'k',name:'Одежда',x:1190,y:300,main:true},{id:'k-comb',owner:'k',name:'Расчёска',x:720,y:620,main:true},{id:'k-accessory',owner:'k',name:'Любимый аксессуар',x:1030,y:470,main:true},
+ {id:'k-clip',owner:'k',name:'Заколка',x:690,y:270},{id:'k-cream',owner:'k',name:'Крем',x:870,y:610},{id:'k-toy',owner:'k',name:'Плюшевая игрушка',x:1160,y:430}
+];
+function startPacking(){state.packingFound=[];state.packingMessage='Соберите по шесть необходимых вещей каждый. Дополнительные находки необязательны.';players=[{id:'j',name:'Женя',x:300,y:555,dir:'down',walk:0,sleep:false,zone:0},{id:'k',name:'Катя',x:960,y:555,dir:'down',walk:0,sleep:false,zone:1}];state.mode='packing';save();}
+function collectPackingItem(p){const item=packingItems.find(q=>q.owner===p.id&&!state.packingFound.includes(q.id)&&dist(p,q)<78);if(!item){setToast('Подойди ближе к вещи');return}state.packingFound.push(item.id);setToast(item.name+' — собрано');if(packingItems.filter(q=>q.main).every(q=>state.packingFound.includes(q.id))){state.mode='packingComplete';save();}}
 function goToMeetStart(){players=[{id:'j',name:'Женя',x:445,y:520,dir:'down',walk:0,sleep:false,zone:-1},{id:'k',name:'Катя',x:835,y:520,dir:'down',walk:0,sleep:false,zone:-1}];state.mode='meetStart';}
 
 // Финал пролога: оба засыпают, камера приближается, экран гаснет, титры
@@ -205,7 +213,9 @@ function actionKey(k){if(state.mode==='title'){if(k==='enter'||k===' ')startChap
  if(state.mode==='cine'){if((k==='enter'||k===' ')&&performance.now()-cineStart>11000)startMemoryQuest();return}
  if(state.mode==='memoryIntro'){if(k==='enter'||k===' '){state.mode='memoryQuiz';return}}
  if(state.mode==='memoryQuiz'){if(k==='1'||k==='2'||k==='3'||k==='4')answerMemoryQuestion(Number(k)-1);if((k==='enter'||k===' ')&&state.memoryAnswered)nextMemoryQuestion();return}
- if(state.mode==='memoryComplete'){if(k==='enter'||k===' '){goToMeetStart();return}}
+ if(state.mode==='memoryComplete'){if(k==='enter'||k===' '){startPacking();return}}
+ if(state.mode==='packing'){if(k==='e')collectPackingItem(players[0]);if(k==='enter')collectPackingItem(players[1]);return}
+ if(state.mode==='packingComplete'){if(k==='enter'||k===' '){goToMeetStart();return}}
  if(state.mode==='meetStart'){if(k==='enter'||k===' '){startChapter(1);return}}
  if(state.mode==='chapterComplete'){if(k==='enter'||k===' '){nextChapter();return}}
  if(state.mode==='credits'){if(k==='enter'||k===' '){state.mode='title';return}}
@@ -432,8 +442,14 @@ function drawMemoryComplete(){
  txt('7 ноября 2025 года',640,260,34,'#f2e2cf','center');
  wrapText('Теперь вы знаете, как началась ваша история. Всё это время вы общались на расстоянии — а сегодня наконец увидитесь вживую.',640,345,720,34,21,'#e1d1c0','center');
  txt('Место встречи: ТЦ «Пассаж», Екатеринбург',640,445,17,'#e5c28e','center');
- button(440,515,400,58,'ПОРА ВСТРЕЧАТЬСЯ',goToMeetStart,true);
+ button(440,515,400,58,'СОБИРАТЬ ВЕЩИ',startPacking,true);
 }
+function drawPacking(){
+ drawApartments();
+ for(const item of packingItems){if(state.packingFound.includes(item.id))continue;ctx.fillStyle=item.main?'#e7c37e':'#8fae9a';ctx.strokeStyle=item.owner==='j'?'#d7b585':'#e5a6b3';ctx.lineWidth=3;ctx.beginPath();ctx.arc(item.x,item.y,item.main?16:13,0,Math.PI*2);ctx.fill();ctx.stroke();txt('＋',item.x,item.y+6,18,'#211b25','center');txt(item.name,item.x,item.y-22,13,'#fff0dd','center')}
+ players.forEach(drawPlayer);panel(285,22,710,72,'#17131bdc','#987e68');txt('СОБИРАЕМ ВЕЩИ ПЕРЕД ВСТРЕЧЕЙ',640,51,19,'#f2e2cf','center');txt('Женя: '+packingItems.filter(q=>q.owner==='j'&&q.main&&state.packingFound.includes(q.id)).length+'/6   ·   Катя: '+packingItems.filter(q=>q.owner==='k'&&q.main&&state.packingFound.includes(q.id)).length+'/6',640,77,14,'#e5c28e','center');panel(340,635,600,62,'#17131bdc','#987e68');txt('Подойдите к предмету и нажмите E (Женя) или ↵ (Катя)',640,673,15,'#f0e0ce','center');
+}
+function drawPackingComplete(){drawApartments();players.forEach(drawPlayer);rect(0,0,W,H,'#100d17bb');panel(230,150,820,420,'#211b25','#aa806c');txt('ВЕЩИ СОБРАНЫ!',640,235,28,'#f3e3d1','center');wrapText('Вы собрали всё необходимое. Дополнительные находки тоже можно было подобрать.',640,315,650,32,20,'#e1d1c0','center');button(440,425,400,58,'МЫ ГОТОВЫ ВЫХОДИТЬ',goToMeetStart,true)}
 function drawMeetStart(){drawStreet();drawPlayer(players[0]);drawPlayer(players[1]);rect(0,0,W,H,'#100d17aa');panel(220,170,840,380,'#211b25','#aa806c');txt('7 НОЯБРЯ 2025 · ЕКАТЕРИНБУРГ',640,232,16,'#d9b98b','center');txt('Сегодня вы впервые увидитесь вживую',640,310,29,'#f3e3d1','center');txt('Место встречи — ТЦ «Пассаж»',640,360,20,'#d9c5b0','center');button(440,420,400,58,'НАЧАТЬ ПЕРВУЮ ВСТРЕЧУ',()=>startChapter(1),true)}
 function drawComplete(){drawScene();drawPlayer(players[0]);drawPlayer(players[1]);rect(0,0,W,H,'#08070bc9');panel(220,150,840,430,'#211b25','#a4846a');txt('ГЛАВА ЗАВЕРШЕНА',640,222,16,'#dab98b','center');txt(chapters[state.chapter].title,640,278,31,'#f3e3d2','center');txt('Воспоминание добавлено в журнал.',640,325,18,'#cbb8a4','center');button(435,390,410,56,state.chapter===chapters.length-1?'ЗАВЕРШИТЬ НА ЭТОМ ЭТАПЕ':'СЛЕДУЮЩАЯ ГЛАВА',nextChapter,true);button(435,463,410,48,'В ГЛАВНОЕ МЕНЮ',()=>state.mode='title')}
 function drawPause(){drawScene();drawPlayer(players[0]);drawPlayer(players[1]);rect(0,0,W,H,'#07060bbd');panel(390,190,500,340,'#211b25','#9b7c67');txt('ПАУЗА',640,267,32,'#f2e1cd','center');button(490,320,300,54,'ПРОДОЛЖИТЬ',()=>state.mode=state.pausedFrom,true);button(490,390,300,48,'ГЛАВНОЕ МЕНЮ',()=>state.mode='title')}
@@ -463,6 +479,8 @@ function render(){uiButtons=[];ctx.clearRect(0,0,W,H);
  if(state.mode==='memoryIntro'){drawMemoryIntro();return}
  if(state.mode==='memoryQuiz'){drawMemoryQuiz();return}
  if(state.mode==='memoryComplete'){drawMemoryComplete();return}
+ if(state.mode==='packing'){drawPacking();return}
+ if(state.mode==='packingComplete'){drawPackingComplete();return}
  if(state.mode==='meetStart'){drawMeetStart();return}
  if(state.mode==='chapterComplete'){drawComplete();return}
  if(state.mode==='pause'){drawPause();return}
@@ -476,14 +494,15 @@ function render(){uiButtons=[];ctx.clearRect(0,0,W,H);
  }
 }
 function update(dt){if(state.mode==='entering'){let done=true;for(const p of players){p.dir='up';if(p.y>540){p.y=Math.max(540,p.y-190*dt);p.walk+=dt*8;done=false}}if(done){state.mode='play';setToast('31 октября 2025 года. Каждый остаётся в своей квартире.')}}
- if(state.mode==='play'){
- if(state.chapter===0){if(keys.w)movePlayer(players[0],0,-1,dt);if(keys.s)movePlayer(players[0],0,1,dt);if(keys.a)movePlayer(players[0],-1,0,dt);if(keys.d)movePlayer(players[0],1,0,dt);if(keys.arrowup)movePlayer(players[1],0,-1,dt);if(keys.arrowdown)movePlayer(players[1],0,1,dt);if(keys.arrowleft)movePlayer(players[1],-1,0,dt);if(keys.arrowright)movePlayer(players[1],1,0,dt)}
+ if(state.mode==='play'||state.mode==='packing'){
+ if(state.mode==='packing'){if(keys.w)movePlayer(players[0],0,-1,dt);if(keys.s)movePlayer(players[0],0,1,dt);if(keys.a)movePlayer(players[0],-1,0,dt);if(keys.d)movePlayer(players[0],1,0,dt);if(keys.arrowup)movePlayer(players[1],0,-1,dt);if(keys.arrowdown)movePlayer(players[1],0,1,dt);if(keys.arrowleft)movePlayer(players[1],-1,0,dt);if(keys.arrowright)movePlayer(players[1],1,0,dt)}
+ else if(state.chapter===0){if(keys.w)movePlayer(players[0],0,-1,dt);if(keys.s)movePlayer(players[0],0,1,dt);if(keys.a)movePlayer(players[0],-1,0,dt);if(keys.d)movePlayer(players[0],1,0,dt);if(keys.arrowup)movePlayer(players[1],0,-1,dt);if(keys.arrowdown)movePlayer(players[1],0,1,dt);if(keys.arrowleft)movePlayer(players[1],-1,0,dt);if(keys.arrowright)movePlayer(players[1],1,0,dt)}
  else {if(keys.w)movePlayer(players[0],0,-1,dt);if(keys.s)movePlayer(players[0],0,1,dt);if(keys.a)movePlayer(players[0],-1,0,dt);if(keys.d)movePlayer(players[0],1,0,dt);if(keys.arrowup)movePlayer(players[1],0,-1,dt);if(keys.arrowdown)movePlayer(players[1],0,1,dt);if(keys.arrowleft)movePlayer(players[1],-1,0,dt);if(keys.arrowright)movePlayer(players[1],1,0,dt)}const tj=touchMove.j,tk=touchMove.k;if(Math.abs(tj.x)+Math.abs(tj.y)>.08)movePlayer(players[0],tj.x,tj.y,dt);if(Math.abs(tk.x)+Math.abs(tk.y)>.08)movePlayer(players[1],tk.x,tk.y,dt);
  }
  if(state.toastTime>0)state.toastTime-=dt;
  if(state.mode==='play'&&performance.now()-state.lastSave>12000)save();
 }
-function loop(now){let dt=Math.min(.04,(now-lastTime)/1000||0);lastTime=now;mobileControls.hidden=state.mode!=='play';update(dt);render();requestAnimationFrame(loop)}
+function loop(now){let dt=Math.min(.04,(now-lastTime)/1000||0);lastTime=now;mobileControls.hidden=!(state.mode==='play'||state.mode==='packing');update(dt);render();requestAnimationFrame(loop)}
 // Initial journal contains only verified chapter labels after the player reaches them.
 requestAnimationFrame(loop);
 })();
