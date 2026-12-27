@@ -152,7 +152,7 @@ function finishStage(stage){state.stage++;save();startDialogue(stage.lines,'play
 function bounds(p){if(state.chapter===0){return p.id==='j'?{minX:38,maxX:615,minY:220,maxY:675}:{minX:665,maxX:1242,minY:220,maxY:675}}return{minX:34,maxX:1246,minY:180,maxY:682}}
 function obstaclesForChapter(){const ch=state.chapter;if(ch===0)return[[438,206,164,196],[388,216,40,52],[560,436,80,172],[76,620,208,84],[680,206,152,196],[656,480,96,152],[1064,192,176,84],[1112,290,48,44],[940,620,336,76],[1204,372,72,248]].map(([x,y,w,h])=>({x,y,w,h}));if(ch===1)return[{x:0,y:0,w:1280,h:120},{x:0,y:120,w:180,h:160},{x:1100,y:120,w:180,h:160}];if(ch===4)return[{x:420,y:120,w:440,h:100}];if(ch===6)return[{x:0,y:0,w:1280,h:160}];return[]}
 function canMoveTo(nx,ny,p){const b=bounds(p);if(nx<b.minX||nx>b.maxX||ny<b.minY||ny>b.maxY)return false;for(const o of obstaclesForChapter()){if(nx>o.x-22&&nx<o.x+o.w+22&&ny>o.y-18&&ny<o.y+o.h+18)return false}return true}
-function movePlayer(p,dx,dy,dt){if(p.sleep||state.mode!=='play')return;let speed=265,mag=Math.hypot(dx,dy)||1;dx=dx/mag*speed*dt;dy=dy/mag*speed*dt;let nx=p.x+dx,ny=p.y+dy;if(canMoveTo(nx,p.y,p))p.x=nx;if(canMoveTo(p.x,ny,p))p.y=ny;if(Math.abs(dx)+Math.abs(dy)>.05){p.walk+=dt*10;if(Math.abs(dx)>Math.abs(dy))p.dir=dx<0?'left':'right';else p.dir=dy<0?'up':'down'}}
+function movePlayer(p,dx,dy,dt){if(p.sleep||state.mode!=='play')return;const inputLength=Math.hypot(dx,dy);if(inputLength>.08){if(Math.abs(dx)>Math.abs(dy))p.dir=dx<0?'left':'right';else p.dir=dy<0?'up':'down'}let speed=265,mag=inputLength||1;dx=dx/mag*speed*dt;dy=dy/mag*speed*dt;let nx=p.x+dx,ny=p.y+dy;if(canMoveTo(nx,p.y,p))p.x=nx;if(canMoveTo(p.x,ny,p))p.y=ny;if(inputLength>.08)p.walk+=dt*10}
 const BEDS={j:{x:438,y:206,w:164,h:196},k:{x:680,y:206,w:152,h:196}};
 function interact(p){if(state.mode==='app'){return}if(state.mode!=='play')return;
  if(state.chapter===0){const bed=BEDS[p.id];if(Math.hypot(Math.max(bed.x-p.x,0,p.x-bed.x-bed.w),Math.max(bed.y-p.y,0,p.y-bed.y-bed.h))<75){p.sleep=true;setToast(p.name+' лёг(ла) спать');if(players.every(q=>q.sleep)){state.mode='app';setToast('На телефонах открывается Дайвинчик')}}else setToast('Подойди ближе к кровати');return;}
@@ -195,7 +195,7 @@ function drawCine(){const t=(performance.now()-cineStart)/1000,k=v=>Math.max(0,M
  const u=k((t-1.2)/6),e=u*u*(3-2*u),z=1+.55*e,cx=640+(635-640)*e,cy=360+(300-360)*e;
  ctx.save();ctx.translate(640,360);ctx.scale(z,z);ctx.translate(-cx,-cy);drawApartments();players.forEach(p=>{p.sleep=true;drawPlayer(p)});ctx.restore();
  rect(0,0,W,H,`rgba(0,0,0,${Math.max(1-k((t-1.2)/1),k((t-4.5)/3))})`);
- ctx.save();ctx.globalAlpha=k((t-8)/2);txt('Так и началась наша история',640,350,44,'#f6e3c5','center');ctx.globalAlpha=k((t-11)/1);txt('Нажмите Enter',640,640,18,'#8d8378','center');ctx.restore()}
+ ctx.save();ctx.globalAlpha=k((t-8)/2);txt('Так и началась наша история',640,350,44,'#f6e3c5','center');ctx.globalAlpha=k((t-11)/1);txt('Нажмите, чтобы продолжить',640,640,18,'#8d8378','center');ctx.restore();if(t>11)button(470,665,340,46,'ПРОДОЛЖИТЬ',()=>startMemoryQuest(),true)}
 function beginPlay(){if(state.chapter===0){state.mode='entering';setToast('Оба возвращаются домой после долгого дня…')}else state.mode='play';}
 function actionKey(k){if(state.mode==='title'){if(k==='enter'||k===' ')startChapter(hasSave?state.chapter:0,hasSave);if(k==='c')state.mode='chapterSelect';return}
  if(state.mode==='chapterSelect'){if(k==='escape'||k==='backspace'){state.mode='title';return}const digit=Number(k);if(Number.isInteger(digit)&&digit>=1&&digit<=chapters.length){startChapter(digit-1,false);return}return}
@@ -365,10 +365,16 @@ function drawChapterSelect(){drawMenuBackdrop();panel(75,35,1130,650,'#1b1721f2'
  chapters.forEach((ch,i)=>{const col=i%3,row=Math.floor(i/3),x=startX+col*(cardW+gapX),y=startY+row*(cardH+gapY);const current=hasSave&&i===state.chapter;const reached=i<=state.maxUnlocked;const fill=current?'#49313b':reached?'#302630':'#27222a';panel(x,y,cardW,cardH,fill,current?'#dca0a6':reached?'#b28b70':'#74665f');txt('ГЛАВА '+(i+1),x+18,y+27,12,'#d7b98f');txt(ch.title,x+18,y+57,19,'#f1e1cf');txt(ch.date,x+18,y+82,13,'#cbb9a8');const status=current?'ВАШЕ СОХРАНЕНИЕ':reached?'УЖЕ ОТКРЫТА':'НАЧАТЬ ГЛАВУ';txt(status,x+18,y+111,11,current?'#f0b7bc':reached?'#d6b58c':'#b9aaa0');uiButtons.push({x,y,w:cardW,h:cardH,cb:()=>startChapter(i,false)});});
  button(440,610,400,48,'НАЗАД В ГЛАВНОЕ МЕНЮ',()=>state.mode='title');}
 function drawChapterIntro(){drawScene();rect(0,0,W,H,'#0c0a10b8');panel(230,125,820,470,'#211b25','#9b7c67');txt(`ГЛАВА ${state.chapter+1}`,640,177,14,'#d9b589','center');txt(chapters[state.chapter].title,640,230,32,'#f2e1cd','center');txt(chapters[state.chapter].date,640,266,18,'#d8b8a0','center');wrapText(chapters[state.chapter].intro,640,330,690,31,20,'#e6d7c5','center');button(440,490,400,58,'НАЧАТЬ ГЛАВУ',beginPlay,true);}
-function drawDialogue(){drawScene();for(const p of players)drawPlayer(p);drawHud();rect(0,0,W,H,'#08060b30');panel(80,505,1120,178,'#201b25','#a2836a');const d=state.dialogue[state.dialogueIndex]||{speaker:'',text:''};txt(d.speaker.toUpperCase(),112,540,14,d.speaker==='Катя'?'#e5a6b3':'#d7b585');wrapText(d.text,112,580,1040,32,22,'#f4e6d4');txt('ПРОБЕЛ / E / ENTER — продолжить',1160,658,13,'#bca99a','right')}
+function drawDialogue(){drawScene();for(const p of players)drawPlayer(p);drawHud();rect(0,0,W,H,'#08060b30');panel(80,505,1120,178,'#201b25','#a2836a');const d=state.dialogue[state.dialogueIndex]||{speaker:'',text:''};txt(d.speaker.toUpperCase(),112,540,14,d.speaker==='Катя'?'#e5a6b3':'#d7b585');wrapText(d.text,112,580,1040,32,22,'#f4e6d4');button(900,615,250,48,'ПРОДОЛЖИТЬ',advanceDialogue,true)}
 function drawPhone(){drawApartments();rect(0,0,W,H,'#08070b99');panel(32,38,580,636,'#211b25','#92745f');panel(668,38,580,636,'#211b25','#92745f');drawPhoneCard(58,70,528,562,'ЖЕНЯ',state.phone.jGold?'КАТЯ, 20':J_NAMES[state.phone.jSkips%8],state.phone.jGold?'Золотая анкета. Кажется, это она…':BIOS[state.phone.jSkips*3%7],state.phone.jGold,state.phone.jGold?KT_PHOTO:jPhoto());if(state.phone.jGold)goldFx(58,70,528,562);
-drawPhoneCard(694,70,528,562,'КАТЯ',kFound()?'ЖЕНЯ, 20':K_NAMES[(state.phone.kSeen||0)%9],kFound()?'Вау, у него такая прикольная фоточка…':BIOS[((state.phone.kSeen||0)*5+2)%7],kFound(),kFound()?ZH_PHOTO:kPhoto());if(kFound())goldFx(694,70,528,562);txt(state.phone.jGold?'W — поставить лайк':'S — пропустить анкету',322,651,16,'#f2d5a9','center');txt(kFound()?'↑ — поставить лайк':'↓ — следующая анкета',958,651,16,'#f2d5a9','center');if(kFound())txt('Катя: ↓ — НЕ НАЖИМАТЬ',958,677,13,'#e6a1ac','center')}
-// Сияние и блёстки вокруг золотой анкеты
+drawPhoneCard(694,70,528,562,'КАТЯ',kFound()?'ЖЕНЯ, 20':K_NAMES[(state.phone.kSeen||0)%9],kFound()?'Вау, у него такая прикольная фоточка…':BIOS[((state.phone.kSeen||0)*5+2)%7],kFound(),kFound()?ZH_PHOTO:kPhoto());if(kFound())goldFx(694,70,528,562);
+txt(state.phone.jGold?'Нажми ♥, чтобы поставить лайк':'Нажми ✕, чтобы пропустить',322,651,15,'#f2d5a9','center');txt(kFound()?'Нажми ♥, чтобы поставить лайк':'Нажми ✕, чтобы листать дальше',958,651,15,'#f2d5a9','center');if(kFound())txt('Катя: лайкни Женю ♥',958,677,13,'#e6a1ac','center');
+// Большие сенсорные зоны совпадают с красной кнопкой и зелёным сердцем на каждой анкете.
+uiButtons.push({x:105,y:562,w:135,h:58,cb:()=>appAction('s')});
+uiButtons.push({x:410,y:562,w:135,h:58,cb:()=>appAction('w')});
+uiButtons.push({x:741,y:562,w:135,h:58,cb:()=>appAction('arrowdown')});
+uiButtons.push({x:1046,y:562,w:135,h:58,cb:()=>appAction('arrowup')});
+}// Сияние и блёстки вокруг золотой анкеты
 function goldFx(x,y,w,h){const t=performance.now()/1000,cx=x+w/2,cy=y+h/2;ctx.save();
 ctx.shadowColor='#ffd36a';ctx.shadowBlur=30+14*Math.sin(t*3);ctx.strokeStyle='#ffe09a';ctx.lineWidth=5;for(let i=0;i<2;i++)ctx.strokeRect(x,y,w,h);ctx.shadowBlur=8;
 for(let i=0;i<70;i++){const life=(t*(.35+(i%7)*.05)+i*.618)%1,side=i%4,pos=(i*.377)%1,
@@ -385,7 +391,7 @@ rect(0,0,W,H,`rgba(0,0,0,${k(t*1.5)*.82})`);
 const band=ctx.createLinearGradient(0,240,0,480);band.addColorStop(0,'transparent');band.addColorStop(.25,'#000');band.addColorStop(.75,'#000');band.addColorStop(1,'transparent');
 ctx.save();ctx.globalAlpha=k(t-.3);ctx.fillStyle=band;ctx.fillRect(0,240,W,240);
 ctx.globalAlpha=k((t-.5)/1.8);ctx.textAlign='center';ctx.textBaseline='middle';const z=1+t*.015>1.12?1.12:1+t*.015;ctx.translate(640,345);ctx.scale(z,z);ctx.shadowColor='#5a0000';ctx.shadowBlur=18;ctx.fillStyle='#9e1b1b';ctx.font='68px "Times New Roman",Georgia,serif';ctx.fillText('МЫ ТАК И НЕ ВСТРЕТИЛИСЬ',0,0);ctx.restore();
-ctx.save();ctx.globalAlpha=k(t-1.8);txt('не ломай канон',640,430,24,'#b9a48c','center');ctx.globalAlpha=k(t-2.8);txt('Нажми ↑, чтобы воскреснуть',640,640,18,'#8d8378','center');ctx.restore()}
+ctx.save();ctx.globalAlpha=k(t-1.8);txt('не ломай канон',640,430,24,'#b9a48c','center');ctx.globalAlpha=k(t-2.8);txt('Нажми ↑, чтобы воскреснуть',640,640,18,'#8d8378','center');ctx.restore();if(t>2.8)button(470,665,340,46,'ВОЗРОДИТЬСЯ',()=>actionKey('arrowup'),true)}
 
 function drawMemoryBackdrop(){drawApartments();players.forEach(p=>drawPlayer(p));rect(0,0,W,H,'#08070bc9');}
 function drawMemoryIntro(){
