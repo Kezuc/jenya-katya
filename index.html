@@ -434,6 +434,17 @@ function drawPause(){drawScene();drawPlayer(players[0]);drawPlayer(players[1]);r
 function drawJournal(){drawScene();rect(0,0,W,H,'#07060bc9');panel(115,55,1050,610,'#211b25','#9a7e68');txt('ЖУРНАЛ ВАШЕЙ ИСТОРИИ',640,103,25,'#f2e1cf','center');const entries=storyLog.length?storyLog:['Здесь будут появляться пройденные воспоминания.'];const start=Math.max(0,entries.length-10-state.journalScroll);let y=157;for(let i=start;i<Math.min(entries.length,start+10);i++){rect(158,y-23,964,44,'#ffffff08');txt('♥',185,y+4,18,C.pink);txt(entries[i],220,y+4,17,'#e2d2c1');y+=48}txt('↑ / ↓ — прокрутка     J / ESC — закрыть',640,625,14,'#bba99a','center')}
 function drawCredits(){rect(0,0,W,H,'#100d15');panel(180,130,920,450,'#201a24','#987d69');txt('ПРОДОЛЖЕНИЕ СЛЕДУЕТ',640,245,30,'#f1dfca','center');wrapText('Это последняя глава из событий, которые сейчас внесены в игру. У вашей истории нет обязательного финала — новые главы можно добавлять дальше.',640,315,750,31,20,'#d5c3b1','center');txt('Сохранение останется доступно в главном меню.',640,430,17,'#bea995','center');button(450,485,380,54,'В ГЛАВНОЕ МЕНЮ',()=>state.mode='title',true)}
 
+function drawSpeechBubble(p,message,accent){
+ const w=p.id==='j'?350:370,h=82,x=clamp(p.x-w/2,18,W-w-18),y=clamp(p.y-176,96,H-h-100),tailX=clamp(p.x-x,24,w-24),tailY=y+h;
+ ctx.save();
+ ctx.fillStyle='#f3e7d4';ctx.strokeStyle=accent;ctx.lineWidth=3;
+ ctx.beginPath();ctx.moveTo(x+tailX-13,tailY-1);ctx.lineTo(x+tailX+13,tailY-1);ctx.lineTo(p.x,p.y-78);ctx.closePath();ctx.fill();ctx.stroke();
+ ctx.fillStyle='#f3e7d4';ctx.strokeStyle=accent;ctx.lineWidth=2;
+ ctx.beginPath();ctx.rect(x,y,w,h);ctx.fill();ctx.stroke();
+ txt(p.name,x+16,y+23,13,accent);
+ wrapText('«'+message+'»',x+16,y+54,w-32,22,18,'#332832');
+ ctx.restore();
+}
 function render(){uiButtons=[];ctx.clearRect(0,0,W,H);
  if(state.mode==='title'){drawTitle();return}
  if(state.mode==='chapterSelect'){drawChapterSelect();return}
@@ -453,7 +464,9 @@ function render(){uiButtons=[];ctx.clearRect(0,0,W,H);
  if(state.mode==='credits'){drawCredits();return}
  drawScene();drawHotspots();for(const p of players)drawPlayer(p);drawHud();drawProgress();
  if(state.chapter===0&&state.mode==='play'){
-  panel(42,95,380,82,'#17131bbd','#967e6d');txt('Женя',65,123,15,'#dfbf91');txt('«Как надоели эти все люди…»',65,154,21,'#f0dfcc');panel(858,95,380,82,'#17131bbd','#967e6d');txt('Катя',881,123,15,'#dfbf91');txt('«Я не верю, что можно найти',881,151,18,'#f0dfcc');txt('своего человека…»',881,174,18,'#f0dfcc');panel(450,620,380,70,'#17131bd9','#987e68');txt('Подойдите к кровати и нажмите',640,646,15,'#f0e0ce','center');txt('E (Женя) или ENTER (Катя)',640,672,15,'#e4c18c','center');
+  drawSpeechBubble(players[0],'Как надоели эти все люди…','#d7b585');
+  drawSpeechBubble(players[1],'Я не верю, что можно найти своего человека…','#e5a6b3');
+  panel(450,620,380,70,'#17131bd9','#987e68');txt('Подойдите к кровати и нажмите',640,646,15,'#f0e0ce','center');txt('E (Женя) или ENTER (Катя)',640,672,15,'#e4c18c','center');
  }
 }
 function update(dt){if(state.mode==='entering'){let done=true;for(const p of players){p.dir='up';if(p.y>540){p.y=Math.max(540,p.y-190*dt);p.walk+=dt*8;done=false}}if(done){state.mode='play';setToast('31 октября 2025 года. Каждый остаётся в своей квартире.')}}
